@@ -425,3 +425,7 @@ body.view-now #now>.art-toolbar .palette-dot{
   width:22px;height:22px;border-radius:50%;display:block;
   border:1px solid rgba(255,255,255,.35);
 }
+
+/* Album metadata belongs to Now Playing, not the library filters. */
+body.view-now #now #nowAlbum{font-size:clamp(11px,1.7vh,14px);color:var(--secondary);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0;max-width:100%}
+body.view-now #now #nowAlbum[hidden]{display:none!important}
