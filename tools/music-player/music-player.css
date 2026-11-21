@@ -439,3 +439,17 @@ body:not(.view-now) .app{padding-bottom:0!important;height:100dvh;min-height:0;o
 body:not(.view-now) .app>main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:calc(110px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 body:not(.view-now) .app>main>section{flex:0 0 auto;min-height:min-content}
 body:not(.view-now) .app>main>section[hidden]{display:none!important}
+
+/* Keep display/theme controls in their own row, never over album artwork. */
+body.view-now #now{grid-template-rows:48px minmax(0,1fr) auto auto auto auto auto!important}
+body.view-now #now>.art-toolbar{grid-column:1!important;grid-row:1!important;align-self:center!important;justify-self:end!important;margin:0!important;position:relative!important;z-index:6;gap:4px}
+body.view-now #now>.art-toolbar .art-switch,body.view-now #now>.art-toolbar #themeToggle{width:44px!important;height:44px!important;min-width:44px;min-height:44px;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important;color:var(--text)!important;backdrop-filter:none!important}
+body.view-now #now>.art-toolbar .icon{width:27px;height:27px;stroke-width:3}
+body.view-now #now>.art-toolbar .art-switch:focus-visible,body.view-now #now>.art-toolbar #themeToggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.view-now #now>.art.large,body.view-now #now>.visualizer{grid-row:2!important;grid-column:1!important;max-height:100%!important;min-height:0!important;align-self:center!important}
+body.view-now #now>#nowTitle{grid-row:3!important}
+body.view-now #now>#nowArtist{grid-row:4!important}
+body.view-now #now>#seek{grid-row:5!important}
+body.view-now #now>.time{grid-row:6!important}
+body.view-now #now>.controls{grid-row:7!important}
+@media(max-width:480px){body.view-now #now{grid-template-rows:44px minmax(0,1fr) auto auto auto auto auto!important}body.view-now #now>.art-toolbar{gap:2px}body.view-now #now>.art-toolbar .art-switch,body.view-now #now>.art-toolbar #themeToggle{width:42px!important;height:42px!important;min-width:42px;min-height:42px}body.view-now #now>.art.large,body.view-now #now>.visualizer{width:min(74vw,43dvh,100%)!important;height:auto!important;aspect-ratio:1}}
