@@ -425,3 +425,17 @@ body.view-now #now>.art-toolbar .palette-dot{
   width:22px;height:22px;border-radius:50%;display:block;
   border:1px solid rgba(255,255,255,.35);
 }
+
+/* Album view: cover-first tile gallery, with tracks revealed on selection. */
+#albumList .album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(38vw,150px),1fr));gap:18px 14px;align-items:start}
+#albumList .album-card{min-width:0}
+#albumList .album-card>summary{display:flex;flex-direction:column;gap:5px;cursor:pointer;list-style:none;min-width:0}
+#albumList .album-card>summary::-webkit-details-marker{display:none}
+#albumList .album-cover{display:grid;place-items:center;width:100%;aspect-ratio:1;overflow:hidden;border-radius:12px;background:var(--surface,#252525)}
+#albumList .album-cover .art{width:100%;height:100%;border-radius:0}
+#albumList .album-cover img{width:100%;height:100%;object-fit:cover}
+#albumList .album-cover svg{width:42%;height:42%}
+#albumList .album-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:14px}
+#albumList .album-songs{grid-column:1/-1;margin-top:8px}
+#albumList .album-card[open]{grid-column:1/-1}
+#albumList .album-card[open]>summary{max-width:160px}
