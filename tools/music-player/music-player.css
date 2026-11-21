@@ -411,3 +411,17 @@ body.view-now #now.visualizing #nowTitle{
 /* A hairline outlines the canvas without obscuring the ambient artwork. */
 body.view-now #now .visualizer{border:1px solid rgba(255,255,255,.14)!important;border-radius:12px!important}
 :root[data-theme=light] body.view-now #now .visualizer{border-color:rgba(0,0,0,.14)!important}
+
+
+/* Palette control shares the artwork toolbar, without taking canvas space. */
+body.view-now #now>.art-toolbar .palette-switch{
+  position:static!important;width:44px;height:44px;min-height:44px;
+  display:grid;place-items:center;border-radius:50%;
+  background:rgba(18,25,37,.72);border:1px solid rgba(255,255,255,.2);
+  box-shadow:0 2px 12px rgba(0,0,0,.18);
+}
+body.view-now #now>.art-toolbar .palette-switch[hidden]{display:none!important}
+body.view-now #now>.art-toolbar .palette-dot{
+  width:22px;height:22px;border-radius:50%;display:block;
+  border:1px solid rgba(255,255,255,.35);
+}
