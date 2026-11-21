@@ -407,3 +407,7 @@ body.view-now #now .visualizer canvas{
 body.view-now #now.visualizing #nowTitle{
   margin-top:0!important;
 }
+
+/* A hairline outlines the canvas without obscuring the ambient artwork. */
+body.view-now #now .visualizer{border:1px solid rgba(255,255,255,.14)!important;border-radius:12px!important}
+:root[data-theme=light] body.view-now #now .visualizer{border-color:rgba(0,0,0,.14)!important}
