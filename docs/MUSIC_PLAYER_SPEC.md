@@ -96,3 +96,41 @@ Track(id, file reference, metadata, duration); Queue(trackIds, currentIndex); Pl
 - 保存はハイブリッド型。曲情報・プレイリスト・設定をIndexedDBに保持。音源は原則ファイル参照、ユーザーの明示的な選択で対応環境に限りブラウザ内保存。保存容量・消去リスク・再選択の復旧導線を必須とする。
 - UIはdocs/MUSIC_PLAYER_UI.md、実装順と品質ゲートはdocs/MUSIC_PLAYER_IMPLEMENTATION_PLAN.mdを正本とする。
 - 画面構造は確定、実機検証に伴う微調整は許容。新機能追加は別途承認。
+
+
+## 実装反映・ファイル構成（2026-11-22）
+この節は現行 main のソースを確認した実装スナップショット。冒頭の「実装未着手」「初期版非対象」は**当初計画の記録**であり、現在の実装状態を表さない。UI の最新挙動は本節および UI 仕様の追補を優先する。
+
+### 配置と責務
+```text
+tools/music-player/
+├── music-player.html    # 画面・CSS・再生/キュー/プレイリスト/EQ・操作イベント
+├── storage.js           # IndexedDB: 曲情報と明示保存した音源Blob
+├── artwork.js           # ID3埋込画像の抽出（APIC/PIC）
+├── audio-analysis.js    # 音声ヘッダー解析（MP3/WAV/FLAC/Ogg）
+└── visualizer.js        # Canvas描画（スペクトラム/波形/円形/セグメント）
+```
+
+| ファイル | 公開インターフェース・担当 | 留意事項 |
+| --- | --- | --- |
+| `music-player.html` | アプリ本体、HTMLAudioElement、Web Audio API、再生・UI状態・10バンドEQ、タグ編集、一覧 | HTML/CSS/JSが集中。責務分離の改善候補 |
+| `storage.js` | `MusicStore`: `remember/list/saveAudio/getAudio/removeAudio/removeTrack/estimate` | IndexedDB。音源Blobはユーザー操作による保存 |
+| `artwork.js` | `MusicArtwork.extract/parse` | ID3v2.2–2.4の埋込画像。対応範囲限定 |
+| `audio-analysis.js` | `MusicAudioAnalysis.inspect(file)` | ヘッダー・部分サンプリングによる解析。MediaInfo同等精度は未検証 |
+| `visualizer.js` | `MusicVisualizer.labels/render` | Canvas描画4種類。音声入力とUI制御はHTML側 |
+
+外部依存: `jsmediatags@3.9.7` をCDNから読み込み、タグ解析に使用。その他4つの補助JSは同一ディレクトリから読み込む。**完全オフライン動作はこの依存の扱いを確認するまで保証しない。**
+
+### 現在の画面仕様（差分）
+- 楽曲情報は「ID3タグ」「音声情報」「ファイル情報」に分け、各カテゴリー内の項目名と値を2列で整列。ブラウザ内のタグ編集はID3タグ相当の表示項目に限定し、元ファイルは書き換えない。
+- アルバム名欠損時のアルバム一覧ラベルは「不明」。
+- 再生モード（通常/シャッフル/全曲リピート/1曲リピート）のアイコンは再生操作エリアの右寄せ。
+- アルバムアートと4種のビジュアライザーは右上アイコン1個で循環切替。独立した表示形式プルダウンと密度パラメータUIは廃止。
+- ビジュアライザー背景は共通 `--glass` を参照（ダーク: rgba(34,32,37,.86)、ライト: rgba(255,255,255,.88)）。グラフ描画Canvasは透明。
+- 音声解析の表示項目: 再生時間、ビットレート、方式、サンプルレート、ビット深度、エンコーディング、チャンネル。MP3のビット深度は「対象外」。不明値は推測で補わない。
+
+### 未完了・未検証
+- MP3 VBRの平均ビットレート算出、M4A/AACの技術情報解析、MediaInfo等の基準結果との比較検証。
+- MP3 CBR/VBR判定は部分サンプリングのため、ファイル全体の確定判定ではない。
+- Android実機・360/768/1440px・ライト/ダーク・キーボード・読み上げ・長時間再生の網羅的な検証。
+- 設計上のController分離と、現行の単一HTML内実装の差異。リファクタリングは機能維持テストを先に整備してから判断する。
