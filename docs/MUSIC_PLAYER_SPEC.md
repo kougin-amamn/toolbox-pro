@@ -1,5 +1,5 @@
-# Toolbox Pro — Music Player 仕様 v0.2
-状態: 設計ドラフト / 実装未着手
+# Toolbox Pro — Music Player 仕様 v1.0
+状態: 方針・UI構造・実装計画確定 / 実装未着手
 制定日: 2026-11-21
 
 ## 製品の目的
@@ -53,7 +53,7 @@ Track(id, file reference, metadata, duration); Queue(trackIds, currentIndex); Pl
 6. 品質ゲート通過後に公開。
 
 
-## v0.2 音楽ライブラリ型 詳細設計（2026-11-21）
+## 音楽ライブラリ型 詳細設計（2026-11-21）
 ### UI
 - PC: 左ナビゲーション（全曲/アルバム/アーティスト/プレイリスト）、中央一覧、右Now Playing/Queue、下部常設再生バー。右ペインは画面幅で折りたたみ可能。
 - タブレット: 左ナビを折りたたみ、ライブラリ一覧と再生バーを優先。
@@ -90,3 +90,9 @@ Track(id, file reference, metadata, duration); Queue(trackIds, currentIndex); Pl
 - シャッフル中の前曲履歴、1曲リピート中の手動次曲、全曲リピートの末尾をテスト。
 - IndexedDBデータが残っても音源アクセスが失われる場合の復旧導線を検証。
 - UI確定まで本格実装は開始しない。数値性能目標と対応ブラウザ一覧は実機ベースで確定する。
+
+## 確定事項（v1.0）
+- 主軸は音楽ライブラリ型。
+- 保存はハイブリッド型。曲情報・プレイリスト・設定をIndexedDBに保持。音源は原則ファイル参照、ユーザーの明示的な選択で対応環境に限りブラウザ内保存。保存容量・消去リスク・再選択の復旧導線を必須とする。
+- UIはdocs/MUSIC_PLAYER_UI.md、実装順と品質ゲートはdocs/MUSIC_PLAYER_IMPLEMENTATION_PLAN.mdを正本とする。
+- 画面構造は確定、実機検証に伴う微調整は許容。新機能追加は別途承認。
