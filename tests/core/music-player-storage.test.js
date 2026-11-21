@@ -27,8 +27,10 @@ const context={window:{indexedDB,navigator:{storage:{estimate:async()=>({usage:1
 vm.runInNewContext(source,context);
 (async()=>{
  const store=context.window.MusicStore;
- await store.remember({id:'a',name:'Song',file:{size:123,lastModified:5}});
+ await store.remember({id:'a',name:'Song',file:{name:'song.mp3',size:123,lastModified:5}});
  assert.equal((await store.list())[0].name,'Song');
+ assert.equal((await store.list())[0].filename,'song.mp3');
+ assert.equal((await store.list())[0].lastModified,5);
  assert.equal(await store.getAudio('a'),null);
  await store.saveAudio({id:'a',file:{size:123}});
  assert.equal((await store.getAudio('a')).size,123);
