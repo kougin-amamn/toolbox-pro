@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),audio=new Audio(),tracks=[],queue=[],history=[];let editingTags=false;let playlists=[];try{const v=JSON.parse(localStorage.getItem('music-playlists-v1')||'[]');if(Array.isArray(v))playlists=v.filter(p=>p&&typeof p.name==='string'&&Array.isArray(p.ids))}catch(e){}function savePlaylists(){try{localStorage.setItem('music-playlists-v1',JSON.stringify(playlists))}catch(e){msg('保存に失敗しました')}}let current=null,playMode=0,shuffle=false,repeat=0,qtab='upcoming',objectUrl=null;const savedAudioIds=new Set();
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const artUrls=new Map();
-function artHtml(t){const url=t&&artUrls.get(t.id);return url?'<img src="'+url+'" alt="">':'<svg class="icon"><use href="#disc"/></svg>'}
+function artHtml(t){const url=t&&artUrls.get(t.id);return url?'<img src="'+url+'" alt="">':'<svg class="icon"><use href="./icons.svg#disc"/></svg>'}
 function readTags(t){if(!t?.file||!window.jsmediatags)return;window.jsmediatags.read(t.file,{onSuccess:({tags})=>{const extracted={name:tags.title,artist:tags.artist,album:tags.album,albumArtist:tags.albumartist,year:tags.year,genre:tags.genre,track:tags.track,disc:tags.disk?.no||tags.disc,composer:tags.composer,lyricist:tags.lyricist,conductor:tags.conductor,publisher:tags.publisher,bpm:tags.bpm,isrc:tags.isrc,copyright:tags.copyright,comment:tags.comment?.text||tags.comment};for(const [key,value] of Object.entries(extracted)){if(value!==undefined&&value!==null&&value!==''&&!t.editedFields?.includes(key))t[key]=String(value)}if(tags.picture?.data?.length&&!artUrls.has(t.id)){const p=tags.picture;const url=URL.createObjectURL(new Blob([new Uint8Array(p.data)],{type:p.format}));artUrls.set(t.id,url)}MusicStore.remember(t).catch(()=>{});render()},onError:()=>{}})}
 async function analyzeAudio(t){if(!t?.file||!window.MusicAudioAnalysis)return;try{const result=await MusicAudioAnalysis.inspect(t.file);if(result){t.audioInfo=result;if(current?.id===t.id)render()}}catch(e){console.warn("Audio header analysis unavailable",e)}}
 async function readArt(t){if(!t?.file||artUrls.has(t.id))return;try{const blob=await MusicArtwork.extract(t.file);if(!blob)return;const url=URL.createObjectURL(blob);artUrls.set(t.id,url);render()}catch(e){console.warn('Cover art unavailable',e)}}
@@ -24,7 +24,7 @@ $('visualizerToggle').onclick=()=>{
  const label=active?'表示：'+MusicVisualizer.labels[visualStyle]+'。タップで次へ':'表示：アルバムアート。タップでスペクトラムへ';
  $('visualizerToggle').setAttribute('aria-label',label);
  $('visualizerToggle').title=label;
- $('visualizerToggle').querySelector('use').setAttribute('href',active?'#artModeIcon':'#visualizerModeIcon');
+ $('visualizerToggle').querySelector('use').setAttribute('href',active?'./icons.svg#artModeIcon':'./icons.svg#visualizerModeIcon');
  syncVisualizer();
 };
 audio.addEventListener('play',syncVisualizer);audio.addEventListener('pause',syncVisualizer);audio.addEventListener('ended',syncVisualizer);
