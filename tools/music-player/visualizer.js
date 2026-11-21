@@ -9,7 +9,7 @@ function render(canvas,analyser,mode,density=1){
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const ctx=canvas.getContext('2d');if(!ctx)return;
  ctx.clearRect(0,0,w,h);
- if(mode===3){ctx.fillStyle='#000';ctx.fillRect(0,0,w,h)}
+ // The chart surface is styled by CSS; keep all modes transparent.
  ctx.lineWidth=Math.max(1.5,dpr*2);
  const data=new Uint8Array(mode===1?analyser.fftSize:analyser.frequencyBinCount);
  if(mode===1){
