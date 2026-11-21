@@ -48,10 +48,17 @@ function render(canvas,analyser,mode,density=1,palette=0){
       ctx.fillStyle=palette===0?heatColor((r-base)/extent):color(v,palette);ctx.fill();
      }
     }else{
-     // Thick radial strokes with a fixed-radius heat gradient, not per-value scaling.
-     const dx=Math.cos(a),dy=Math.sin(a);
-     ctx.strokeStyle=palette===0?gradient(ctx,cx+dx*base,cy+dy*base,cx+dx*(base+extent),cy+dy*(base+extent)):color(v,palette);
-     ctx.beginPath();ctx.moveTo(cx+dx*base,cy+dy*base);ctx.lineTo(cx+dx*maxR,cy+dy*maxR);ctx.stroke();
+     // Solid annular sector per frequency bin: continuous baumkuchen slices.
+     if(maxR<=base) return;
+     ctx.beginPath();ctx.arc(cx,cy,maxR,start,end);ctx.arc(cx,cy,base,end,start,true);ctx.closePath();
+     ctx.fillStyle=palette===0?gradient(ctx,0,cy+base+extent,0,cy-base-extent):color(v,palette);
+     if(palette===0){
+      // Radial color depends on the common radius, not on each bar's amplitude.
+      const radial=ctx.createRadialGradient(cx,cy,base,cx,cy,base+extent);
+      for(const [p,c] of stops)radial.addColorStop(p,c);
+      ctx.fillStyle=radial;
+     }
+     ctx.fill();
     }
    });
   }
