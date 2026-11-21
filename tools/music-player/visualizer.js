@@ -3,7 +3,7 @@
 'use strict';
 const labels=['スペクトラム','波形','円形','セグメント'];
 const heatColor=v=>`hsl(${240-Math.max(0,Math.min(1,v))*240} 100% 55%)`;
-function render(canvas,analyser,mode){
+function render(canvas,analyser,mode,density=1){
  const rect=canvas.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
  const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -22,14 +22,15 @@ function render(canvas,analyser,mode){
   ctx.stroke();return;
  }
  analyser.getByteFrequencyData(data);
- const count=mode===2?96:mode===3?Math.max(16,Math.min(44,Math.floor(w/(12*dpr)))):64;
+ const scale=[.55,1,1.5][Math.max(0,Math.min(2,density))]||1;
+ const count=mode===2?Math.round(96*scale):mode===3?Math.max(8,Math.min(72,Math.round(w/(12*dpr)*scale))):Math.round(64*scale);
  if(mode===2){
   const radius=Math.min(w,h)*.24,cx=w/2,cy=h/2;
   for(let i=0;i<count;i++){const a=i/count*Math.PI*2-Math.PI/2,v=data[Math.min(data.length-1,Math.floor(Math.pow(i/count,1.7)*data.length*.8))]/255,outer=radius+v*Math.min(w,h)*.21;ctx.strokeStyle=heatColor(v);ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius);ctx.lineTo(cx+Math.cos(a)*outer,cy+Math.sin(a)*outer);ctx.stroke()}return;
  }
  const bw=w/count;
  if(mode===3){
-  const step=Math.max(5*dpr,Math.round(h/28)),gap=Math.max(dpr,Math.round(step*.22));
+  const step=Math.max(5*dpr,Math.round(h/([17,28,40][density]||28))),gap=Math.max(dpr,Math.round(step*.25));
   for(let i=0;i<count;i++){const index=Math.min(data.length-1,Math.floor(Math.pow(i/count,1.7)*data.length*.8)),v=data[index]/255,levels=Math.round(v*h/step*.95);for(let j=0;j<levels;j++){const y=h-(j+1)*step;ctx.fillStyle=heatColor((j+1)*step/h);ctx.fillRect(i*bw+Math.max(dpr,bw*.1),y,Math.max(dpr,bw-Math.max(2*dpr,bw*.2)),step-gap)}}return;
  }
  for(let i=0;i<count;i++){const index=Math.min(data.length-1,Math.floor(Math.pow(i/count,1.7)*data.length*.8)),v=data[index]/255,bh=Math.max(2*dpr,v*h*.85);ctx.fillStyle=heatColor(v);ctx.fillRect(i*bw,h-bh,Math.max(1,bw-2*dpr),bh)}
