@@ -388,3 +388,22 @@ body.view-now #now.visualizing #nowTitle{margin-top:12px}
 
 /* Playback mode occupies the same rightmost grid column as volume. */
 body.view-now #now .controls>#playMode{grid-column:5!important;grid-row:2!important;justify-self:center!important;align-self:center!important;margin:0!important;width:52px!important;max-width:52px!important}
+
+
+/* Visualizer: fully transparent through to the Now Playing ambient background.
+   The former mode selector is gone, so reserve no bottom strip. */
+body.view-now #now .visualizer{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+body.view-now #now .visualizer canvas{
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+}
+body.view-now #now.visualizing #nowTitle{
+  margin-top:0!important;
+}
