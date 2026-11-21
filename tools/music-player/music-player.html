@@ -91,6 +91,26 @@ body.view-now #now .controls>#play .icon{width:clamp(34px,7vw,44px);height:clamp
 body.view-now #repeat{position:relative}
 body.view-now #repeat .repeat-mark{position:absolute;bottom:2px;right:4px;font-size:12px;font-weight:700;line-height:1}
 #notice[hidden]{display:none!important}
+
+/* Two-row controls: centered primary play button, spacious artwork gutters. */
+body.view-now #now{grid-template-rows:minmax(0,1fr) auto auto auto auto auto;gap:clamp(2px,.65vh,8px)}
+body.view-now #now .art.large{width:min(calc(100% - 48px),400px,calc(100dvh - 445px));max-width:calc(100% - 48px);max-height:100%;aspect-ratio:1}
+body.view-now #now .controls{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:clamp(62px,9vh,80px) 48px!important;gap:2px 0!important;width:100%;min-height:0!important;margin:0!important}
+body.view-now #now .controls>button{min-height:44px!important;height:100%!important;max-width:none!important;width:100%!important}
+body.view-now #now .controls>#prev{grid-column:2;grid-row:1}
+body.view-now #now .controls>#play{grid-column:3;grid-row:1;justify-self:center}
+body.view-now #now .controls>#next{grid-column:4;grid-row:1}
+body.view-now #now .controls>#shuffle{grid-column:1;grid-row:2}
+body.view-now #now .controls>#repeat{grid-column:2;grid-row:2}
+body.view-now #now .controls>[data-view="equalizer"]{grid-column:4;grid-row:2}
+body.view-now #now .controls>#volumeToggle{grid-column:5;grid-row:2}
+body.view-now #now .controls>#play .icon{width:clamp(46px,8vh,62px);height:clamp(46px,8vh,62px)}
+body.view-now #now .controls>#play{min-height:62px!important}
+body.view-now #now .controls>button:not(#play) .icon{width:clamp(25px,4.5vw,31px);height:clamp(25px,4.5vw,31px)}
+body.view-now #now #repeat .repeat-mark{right:calc(50% - 22px);bottom:3px}
+.volume-popover{bottom:clamp(106px,16vh,144px)}
+@media(max-height:700px){body.view-now #now .art.large{width:min(calc(100% - 48px),400px,max(80px,calc(100dvh - 405px)))}body.view-now #now .controls{grid-template-rows:58px 44px!important}}
+@media(max-width:380px){body.view-now #now .art.large{max-width:calc(100% - 40px);width:min(calc(100% - 40px),400px,calc(100dvh - 445px))}}
 </style></head><body><div class="ambient-art" id="ambientArt" aria-hidden="true"></div><div class="app">
 <button class="btn square ghost theme-floating" id="themeToggle" type="button" aria-label="ライトテーマに切り替え" aria-pressed="false" title="テーマ切替"><svg class="icon"><use href="#sunIcon"/></svg></button>
 <nav class="tabs" aria-label="画面切替"><button data-view="library" aria-selected="true">ライブラリ</button><button data-view="albums" aria-selected="false">アルバム</button><button data-view="playlists" aria-selected="false">プレイリスト</button><button data-view="now" aria-selected="false">再生中</button><button data-view="queue" aria-selected="false">再生キュー</button><button data-view="equalizer" aria-selected="false">Equalizer</button></nav>
