@@ -4,8 +4,8 @@
 const labels=['バー形式','棒形式','折れ線形式','円形バー','円形棒','円形折れ線','波形'];
 const paletteNames=['ヒート','サクラ','コーラル','アンバー','セージ','アクア','ラベンダー','ブルー'];
 const paletteColors=['','#e34e91','#ec7256','#e6a42d','#55b66b','#37b7c6','#9571d6','#5687d8'];
-const stops=[[0,'#5279d6'],[.28,'#5eb9d3'],[.52,'#8fcf91'],[.73,'#f0bd69'],[1,'#ed686a']];
-const heatColor=t=>{t=Math.max(0,Math.min(1,t));const hue=240-240*t;return 'hsl('+hue+' 80% 60%)'};
+const stops=[[0,'#0000ff'],[.25,'#00ffff'],[.5,'#00ff00'],[.75,'#ffff00'],[1,'#ff0000']];
+const heatColor=t=>{t=Math.max(0,Math.min(1,t));return 'hsl('+(240-240*t)+' 100% 50%)'};
 const color=(v,p)=>p===0?heatColor(v):paletteColors[Math.max(1,Math.min(7,p))];
 function gradient(ctx,x0,y0,x1,y1){const g=ctx.createLinearGradient(x0,y0,x1,y1);for(const [p,c] of stops)g.addColorStop(p,c);return g}
 function render(canvas,analyser,mode,density=1,palette=0){
