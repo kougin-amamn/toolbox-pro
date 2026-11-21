@@ -1,0 +1,22 @@
+name: Music Player checks
+on:
+  pull_request:
+    paths:
+      - 'tools/music-player/**'
+      - 'tests/core/music-player-*'
+      - '.github/workflows/music-player.yml'
+  workflow_dispatch:
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate music player script syntax
+        run: |
+          node --check tools/music-player/storage.js
+          node -e "const fs=require('fs');const html=fs.readFileSync('tools/music-player/music-player.html','utf8');const code=html.match(/<script>([\\s\\S]*?)<\\/script>/);if(!code)throw Error('inline script missing');new Function(code[1]);"
+      - name: Test hybrid storage
+        run: node tests/core.js music-player
