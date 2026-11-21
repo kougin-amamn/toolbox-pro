@@ -63,8 +63,9 @@ body.view-now{height:100dvh;overflow:hidden}
 body.view-now .app{height:100dvh;min-height:0;max-width:820px;padding:8px 16px max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}
 body.view-now .tabs{flex:0 0 auto}
 body.view-now main{flex:1;min-height:0;display:flex;flex-direction:column}
-body.view-now #now{flex:1;min-height:0;max-width:580px;width:100%;margin:auto;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto auto auto auto;gap:clamp(2px,1vh,12px);align-content:stretch;padding:clamp(4px,1vh,12px) 0}
+body.view-now #now{flex:1;min-height:0;max-width:580px;width:100%;margin:auto;display:grid;grid-template-rows:minmax(0,1fr) repeat(7,auto);gap:clamp(2px,1vh,12px);align-content:stretch;padding:clamp(4px,1vh,12px) 0}
 body.view-now #now .art.large{width:auto;height:auto;max-width:min(100%,430px);max-height:100%;aspect-ratio:1;min-height:0;min-width:0;justify-self:center;align-self:center;margin:0;overflow:hidden}
+body.view-now #now .art.large{width:min(100%,min(430px,calc(100dvh - 420px)));max-width:100%;height:auto;min-height:0;aspect-ratio:1}
 body.view-now #nowTitle{font-size:clamp(18px,3.2vh,29px);line-height:1.15;max-height:2.4em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 body.view-now #nowArtist{font-size:clamp(13px,2vh,18px);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.view-now #now #seek{height:24px}
@@ -79,6 +80,7 @@ body.view-now #now .panel input{height:20px}
 body.view-now .mini{display:none}
 @media(max-height:670px){body.view-now #now{gap:2px}body.view-now #now .controls .btn .icon{width:29px;height:29px}body.view-now #now .line:has([data-view="equalizer"]){min-height:28px}body.view-now #now [data-view="equalizer"]{min-height:28px}body.view-now #now .panel{padding:4px 10px}body.view-now #now .time{font-size:12px}}
 @media(max-width:390px){body.view-now .app{padding-left:12px;padding-right:12px}}
+@media(max-height:570px){body.view-now #now .art.large{width:min(100%,max(64px,calc(100dvh - 390px)))}body.view-now #now{gap:0}body.view-now #nowTitle{font-size:18px}body.view-now #now .panel{padding:2px 8px}}
 </style></head><body><div class="ambient-art" id="ambientArt" aria-hidden="true"></div><div class="app">
 <button class="btn square ghost theme-floating" id="themeToggle" type="button" aria-label="ライトテーマに切り替え" aria-pressed="false" title="テーマ切替"><svg class="icon"><use href="#sunIcon"/></svg></button>
 <nav class="tabs" aria-label="画面切替"><button data-view="library" aria-selected="true">ライブラリ</button><button data-view="albums" aria-selected="false">アルバム</button><button data-view="playlists" aria-selected="false">プレイリスト</button><button data-view="now" aria-selected="false">再生中</button><button data-view="queue" aria-selected="false">再生キュー</button><button data-view="equalizer" aria-selected="false">Equalizer</button></nav>
