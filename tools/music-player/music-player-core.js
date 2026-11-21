@@ -16,7 +16,7 @@ function syncVisualizer(){const active=!$('visualizer').hidden&&current&&!audio.
 // Cycle through artwork and the four visualizer modes using the top-right icon.
 $('visualizerToggle').onclick=()=>{
  const showingArt=$('visualizer').hidden;
- if(showingArt){visualStyle=0}else{visualStyle=(visualStyle+1)%5}
+ if(showingArt){visualStyle=0}else{visualStyle=(visualStyle+1)%7}
  const active=showingArt||visualStyle!==4;
  $('visualizer').hidden=!active;
  $('now').classList.toggle('visualizing',active);
