@@ -191,3 +191,24 @@ tools/music-player/
 `tools/music-player/icons.svg` を新設し、HTMLに埋め込まれていた15種類の `<symbol>` を外部SVGスプライトへ移動した。HTMLは `<use href="./icons.svg#アイコンID">` を使い、JavaScriptからの動的アイコン変更も同じ参照形式に統一。アイコンの定義を変更する場合は原則 `icons.svg` のみ編集する。
 
 管理方針: 現状は1ファイルにアイコンを集約する（小規模・共通利用・通信回数の抑制）。固有イラストや個別キャッシュ要件が生じた場合のみ別SVGに分離する。外部SVGの参照はブラウザの配信条件やキャッシュの影響を受けるため、実機表示検証を行う。最新ファイル構成は従来の10ファイルに `icons.svg` を加えた11ファイル。
+
+
+## ライブラリUIとファイル命名の統一（2026-11-22）
+- ライブラリの独立した「アルバム」画面・ナビゲーション・アルバム絞り込みUIを削除。アルバムタグそのものは検索・曲情報・メタデータとして保持し、データ削除は行わない。
+- ファイル名はすべて `music-player-<役割>.<拡張子>` のkebab-caseで統一。ただし入口の `music-player.html`、全体スタイルの `music-player.css` は役割接尾辞を省略する。
+- 現行ファイル一覧:
+```text
+music-player.html
+music-player.css
+music-player-core.js
+music-player-ui.js
+music-player-playback.js
+music-player-storage.js
+music-player-storage-inspector.js
+music-player-artwork.js
+music-player-audio-analysis.js
+music-player-audio-visualizer.js
+music-player-icons.svg
+```
+- 旧ファイル名は削除し、HTMLの読み込み先とJS内のSVGスプライト参照を更新。保存DB名 `toolbox-pro-music`、ストア名、ローカルストレージキーは互換性維持のため変更しない。
+- JS構文検査済み。ブラウザ上の統合動作は未検証。
