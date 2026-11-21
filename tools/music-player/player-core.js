@@ -36,4 +36,4 @@ let noticeTimer;function clearNotice(){clearTimeout(noticeTimer);$('notice').tex
 function view(v){clearNotice();document.body.classList.toggle('view-now',v==='now');document.body.classList.toggle('view-library',v==='library');if(v!=='now')closeEq();document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==v);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));render();}
 function closeEq(){$('equalizer').hidden=true;$('eqToggle').setAttribute('aria-expanded','false')}
 function closeVolume(){$('volumePopover').hidden=true;$('volumeToggle').setAttribute('aria-expanded','false')}
-function icon(btn,id){btn.querySelector('use').setAttribute('href','#'+id)}
+function icon(btn,id){btn.querySelector('use').setAttribute('href','./icons.svg#'+id)}
