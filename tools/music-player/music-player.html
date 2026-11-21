@@ -35,7 +35,26 @@ html,body{background:var(--page);color:var(--text)}.panel{background:var(--surfa
 #now .controls .btn{color:var(--text)}#now .controls .primary{color:var(--text)}#now .controls #shuffle,#now .controls #repeat{color:var(--text)}#nowArtist{color:var(--secondary)}#now .time{color:var(--secondary)}#now #seek{accent-color:var(--accent)}
 .icon{stroke-width:3;stroke-linecap:round;stroke-linejoin:round;width:26px;height:26px}.btn.square .icon{width:27px;height:27px;stroke-width:3.1}#now .controls .btn .icon{stroke-width:3.2;width:36px;height:36px}#now .controls .primary .icon{width:56px;height:56px;stroke-width:3.3}#now [data-view=equalizer] .icon,.mini .btn .icon{stroke-width:3.2;width:30px;height:30px}#themeToggle{display:grid;place-items:center}
 .toggle-switch{width:62px;height:36px;border-radius:99px;border:2px solid var(--line);background:var(--surface2);padding:3px;display:flex;align-items:center;cursor:pointer;transition:background .16s,border-color .16s}.toggle-knob{width:26px;height:26px;border-radius:50%;background:var(--secondary);transition:transform .16s,background .16s}.toggle-switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.toggle-switch[aria-checked=true] .toggle-knob{transform:translateX(26px);background:var(--accentText)}.toggle-switch:focus-visible{outline:3px solid var(--text);outline-offset:3px}
-</style></head><body><div class="app">
+
+/* Translucent, artwork-tinted surfaces. A neutral gradient remains when no cover is available. */
+:root{--glass:rgba(34,32,37,.68);--glass-strong:rgba(34,32,37,.83);--glass-border:rgba(255,255,255,.13);--ambient-overlay:linear-gradient(180deg,rgba(13,12,17,.56),rgba(15,14,18,.84))}
+:root[data-theme=light]{--glass:rgba(255,255,255,.72);--glass-strong:rgba(255,255,255,.86);--glass-border:rgba(40,40,45,.14);--ambient-overlay:linear-gradient(180deg,rgba(245,245,248,.67),rgba(245,245,248,.90))}
+body{position:relative;isolation:isolate;background:var(--page)}
+.ambient-art{position:fixed;z-index:-1;inset:-70px;background-position:center;background-size:cover;filter:blur(65px) saturate(.72);opacity:.55;pointer-events:none;transform:translateZ(0)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--ambient-overlay)}
+.app{position:relative}
+.panel{background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.mini{background:var(--glass-strong);border-color:var(--glass-border);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.search,.notice{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tabs{border-color:var(--glass-border)}
+.btn:not(.ghost){background:var(--glass);border-color:var(--glass-border)}
+.btn.primary{background:var(--accent);color:var(--accentText)}
+#now .controls .btn{background:transparent}
+#shuffle.selected{background:var(--accent)!important;color:var(--accentText)!important}
+#now .controls #shuffle.selected{border-radius:50%;background:var(--glass-strong)!important;color:var(--text)!important}
+@media(prefers-reduced-transparency:reduce){.ambient-art{display:none}.panel,.mini,.search,.notice{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.ambient-art{transform:none}}
+</style></head><body><div class="ambient-art" id="ambientArt" aria-hidden="true"></div><div class="app">
 <header><h1>Music Player</h1><div class="actions"><button class="btn square ghost" id="themeToggle" type="button" aria-label="ライトテーマに切り替え" aria-pressed="false" title="テーマ切替"><svg class="icon"><use href="#sunIcon"/></svg></button><button class="btn square ghost" id="importBtn" aria-label="音楽を追加" title="音楽を追加">＋</button></div></header>
 <nav class="tabs" aria-label="画面切替"><button data-view="library" aria-selected="true">ライブラリ</button><button data-view="albums" aria-selected="false">アルバム</button><button data-view="playlists" aria-selected="false">プレイリスト</button><button data-view="now" aria-selected="false">再生中</button><button data-view="queue" aria-selected="false">再生キュー</button><button data-view="equalizer" aria-selected="false">Equalizer</button></nav>
 <input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden>
@@ -67,6 +86,7 @@ function msg(s){$('notice').textContent=s;$('notice').className='notice';}
 function view(v){document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==v);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));render();}
 function icon(btn,id){btn.querySelector('use').setAttribute('href','#'+id)}
 function render(){
+ const ambientUrl=current&&artUrls.get(current.id);$('ambientArt').style.backgroundImage=ambientUrl?'url("'+ambientUrl+'")':'none';
  $('count').textContent=tracks.length+' 曲';
  const q=$('search').value.toLowerCase();$('tracks').innerHTML=tracks.filter(t=>(t.name+' '+(t.artist||'')+' '+(t.album||'')).toLowerCase().includes(q)).map(t=>'<div class="song"><div class="art">'+artHtml(t)+'</div><div class="meta"><strong>'+safe(t.name)+'</strong><span class="muted small">'+(t.artist||t.album||'')+' '+(t.file?'':'音源の再選択が必要')+'</span></div><div class="actions"><button class="btn square" data-action="playtrack" data-id="'+t.id+'" aria-label="'+safe(t.name)+'を再生">▶</button><button class="btn square ghost" data-action="enqueue" data-id="'+t.id+'" aria-label="'+safe(t.name)+'をキューに追加">＋</button><button class="btn square ghost" data-action="save" data-id="'+t.id+'" aria-label="'+safe(t.name)+'をブラウザに保存" title="音源を保存">↓</button></div></div>').join('')||'<div class="empty">音楽ファイルを追加してください</div>';
  $('albumList').innerHTML=tracks.length?'<p class="muted">'+tracks.length+'曲を読み込みました</p>':'<div class="empty">まだ音楽がありません</div>';
@@ -74,7 +94,7 @@ function render(){
  $('nowArt').innerHTML=artHtml(current);$('miniArt').innerHTML=artHtml(current);
  $('miniTitle').textContent=current?.name||'音楽を追加してください';$('miniArtist').textContent=current?(current.artist||current.album||'ローカル音源'):'Music Player';$('queueCurrent').textContent=current?.name||'再生していません';
  icon($('play'),audio.paused?'playIcon':'pauseIcon');icon($('miniPlay'),audio.paused?'playIcon':'pauseIcon');$('play').setAttribute('aria-label',audio.paused?'再生':'一時停止');$('miniPlay').setAttribute('aria-label',audio.paused?'再生':'一時停止');
- $('shuffle').setAttribute('aria-pressed',String(shuffle));$('shuffle').style.background=shuffle?'#eee':'';$('shuffle').style.color=shuffle?'#111':'';$('repeat').textContent=['↻','↻ 1','↻ ∞'][repeat];
+ $('shuffle').setAttribute('aria-pressed',String(shuffle));$('shuffle').classList.toggle('selected',shuffle);$('repeat').textContent=['↻','↻ 1','↻ ∞'][repeat];
  document.querySelectorAll('[data-qtab]').forEach(b=>b.classList.toggle('active',b.dataset.qtab===qtab));$('queueHeading').textContent=qtab==='upcoming'?'次に再生':'最近再生した曲';$('clear').hidden=qtab!=='upcoming';
  const arr=qtab==='upcoming'?queue:history;
  $('queueList').innerHTML=arr.map((t,i)=>'<div class="song"><div class="art">'+artHtml(t)+'</div><div class="meta"><strong>'+safe(t.name)+'</strong><span class="muted small">'+(qtab==='upcoming'?'キュー '+(i+1):'再生済み')+'</span></div><div class="queue-controls">'+(qtab==='upcoming'?'<button class="btn square ghost" data-action="up" data-index="'+i+'" aria-label="上に移動" '+(i===0?'disabled':'')+'>↑</button><button class="btn square ghost" data-action="down" data-index="'+i+'" aria-label="下に移動" '+(i===arr.length-1?'disabled':'')+'>↓</button><button class="btn square ghost" data-action="remove" data-index="'+i+'" aria-label="キューから削除">×</button>':'<button class="btn square ghost" data-action="historyAdd" data-index="'+i+'" aria-label="キューに追加">＋</button>')+'</div></div>').join('')||'<div class="empty">'+(qtab==='upcoming'?'次の曲はありません':'再生履歴はありません')+'</div>';
