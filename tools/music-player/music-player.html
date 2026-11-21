@@ -37,10 +37,10 @@ html,body{background:var(--page);color:var(--text)}.panel{background:var(--surfa
 .toggle-switch{width:62px;height:36px;border-radius:99px;border:2px solid var(--line);background:var(--surface2);padding:3px;display:flex;align-items:center;cursor:pointer;transition:background .16s,border-color .16s}.toggle-knob{width:26px;height:26px;border-radius:50%;background:var(--secondary);transition:transform .16s,background .16s}.toggle-switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.toggle-switch[aria-checked=true] .toggle-knob{transform:translateX(26px);background:var(--accentText)}.toggle-switch:focus-visible{outline:3px solid var(--text);outline-offset:3px}
 
 /* Translucent, artwork-tinted surfaces. A neutral gradient remains when no cover is available. */
-:root{--glass:rgba(34,32,37,.68);--glass-strong:rgba(34,32,37,.83);--glass-border:rgba(255,255,255,.13);--ambient-overlay:linear-gradient(180deg,rgba(13,12,17,.56),rgba(15,14,18,.84))}
-:root[data-theme=light]{--glass:rgba(255,255,255,.72);--glass-strong:rgba(255,255,255,.86);--glass-border:rgba(40,40,45,.14);--ambient-overlay:linear-gradient(180deg,rgba(245,245,248,.67),rgba(245,245,248,.90))}
+:root{--glass:rgba(34,32,37,.86);--glass-strong:rgba(34,32,37,.94);--glass-border:rgba(255,255,255,.13);--ambient-overlay:linear-gradient(180deg,rgba(13,12,17,.56),rgba(15,14,18,.84))}
+:root[data-theme=light]{--glass:rgba(255,255,255,.88);--glass-strong:rgba(255,255,255,.96);--glass-border:rgba(40,40,45,.14);--ambient-overlay:linear-gradient(180deg,rgba(245,245,248,.67),rgba(245,245,248,.90))}
 body{position:relative;isolation:isolate;background:var(--page)}
-.ambient-art{position:fixed;z-index:-1;inset:-70px;background-position:center;background-size:cover;filter:blur(65px) saturate(.72);opacity:.55;pointer-events:none;transform:translateZ(0)}
+.ambient-art{position:fixed;z-index:-1;inset:-70px;background-position:center;background-size:cover;filter:blur(65px) saturate(.72);opacity:.38;pointer-events:none;transform:translateZ(0)}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--ambient-overlay)}
 .app{position:relative}
 .panel{background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
