@@ -70,3 +70,7 @@ loading, empty, ready, playing, paused, buffering, unavailable, error。各状�
 実装対応: `tools/music-player/music-player.html`（画面・操作・CSS）、`tools/music-player/visualizer.js`（4種類の描画）、`tools/music-player/audio-analysis.js`（音声情報）。ファイル一覧と解析制約は `MUSIC_PLAYER_SPEC.md` の「実装反映・ファイル構成」を参照。
 
 **要確認:** 右上アイコンの意味が「表示切替」であることを初見で理解できるか、モード名がタップ時に読み上げられるか、ライト/ダークでCanvasが読めるかを実機検証する。
+
+
+## ビジュアライザー背景・余白の改訂（2026-11-22）
+ビジュアライザーは半透明ガラス背景から**完全透過**へ変更。再生画面の背面背景を見せるため、ビジュアライザーコンテナの背景・枠線・影・backdrop-filterを無効化。Canvasはコンテナ全面（inset:0、幅・高さ100%）とし、旧モード切り替えUIのために確保していた下部62pxの空間を廃止。曲名上の旧操作UI用マージンも0にする。表示モードは従来どおり右上アイコンで循環切替。CSS修正箇所は `tools/music-player/music-player.css`。実ブラウザでの視覚確認は未実施。
