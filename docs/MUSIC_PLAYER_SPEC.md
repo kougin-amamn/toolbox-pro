@@ -159,3 +159,29 @@ tools/music-player/
 
 ### 分割後の検証
 JavaScriptの構文確認は実施。実ブラウザでの読み込み・再生・各画面遷移・テーマ・レスポンシブ・キャッシュ反映は未検証。リグレッション試験を品質ゲートとして追加する。
+
+
+## ソース構成更新（2026-11-22・役割分割）
+本節を最新のファイル構成とする。以前のファイル一覧は変更履歴として残す。
+
+```text
+tools/music-player/
+├── music-player.html       # DOM構造とスクリプト読み込み
+├── music-player.css        # デザイン・レスポンシブ・ボタン配置
+├── player-core.js          # 共有状態、タグ/画像解析の連携、EQ・可視化制御
+├── player-ui.js            # ライブラリ・再生中・キューのDOM描画
+├── player-playback.js      # 再生制御、イベント処理、保存データの復元
+├── storage.js              # IndexedDB保存API
+├── storage-inspector.js    # 一時的なIndexedDB閲覧・JSON書き出し
+├── artwork.js              # ID3埋込画像抽出
+├── audio-analysis.js       # 音声技術情報の解析
+└── audio-visualizer.js     # 4種類のCanvasビジュアライザー
+```
+
+旧 `music-player.js` は上記3ファイルへ分割して削除。旧 `visualizer.js` は `audio-visualizer.js` に改名して削除。既存機能の動作変更を避けるため、今回はコードの連続領域ごとの抽出を優先し、モジュール間のグローバル状態は残している。将来的には明示的なインターフェースを設けて結合を減らす。
+
+### IndexedDBの一時診断
+ライブラリの「保存内容を確認」で `toolbox-pro-music` のobject store一覧と保存済みレコードを閲覧できる。「JSON書き出し」でメタデータをローカルに保存できる。音源Blobの**実データは含めず**、保存有無・MIMEタイプ・サイズのみを出力する。読み取り専用で変更・削除はしない。出力には曲名などの個人情報が含まれ得るため、外部共有に注意。検証完了後は `storage-inspector.js` とUIボタンを削除する。
+
+### 検証状況
+抽出したJavaScriptの構文確認済み。複数script間の共有状態、音声再生、保存復元、各画面遷移、Android実機動作は未検証。次の品質ゲートで確認する。
