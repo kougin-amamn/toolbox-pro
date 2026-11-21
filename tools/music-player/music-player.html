@@ -140,7 +140,7 @@ body.view-now #now #seek,body.view-now #now .time{width:calc(100% - 48px);margin
 .eq-fader-area #eqBands.eq-bands{margin:0;padding:0;min-width:0}
 .eq-fader-area .eq-band{position:relative}
 .eq-fader-area .eq-band input[type=range]{position:relative;z-index:1}
-.eq-fader-area::before{content:"";pointer-events:none;grid-column:2;grid-row:1;align-self:start;margin-top:29px;height:clamp(150px,29dvh,290px);background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(12.5% - 1px),var(--glass-border) calc(25% - 1px),var(--glass-border) 12.5%);opacity:.85}
+.eq-fader-area::before{content:"";pointer-events:none;grid-column:2;grid-row:1;align-self:start;margin-top:29px;height:clamp(150px,29dvh,290px);background:repeating-linear-gradient(to bottom,transparent 0 calc(4.166667% - 1px),var(--glass-border) calc(4.166667% - 1px) 4.166667%);opacity:.6}
 .eq-fader-area #eqBands{grid-column:2;grid-row:1;z-index:1}
 @media(max-width:400px){.eq-fader-area{grid-template-columns:28px minmax(0,1fr)}.eq-fader-area .eq-scale,.eq-fader-area::before{height:clamp(150px,26dvh,230px)}.eq-fader-area .eq-scale{font-size:10px}}
 body.view-now #nowTitle{font-size:clamp(16px,2.6vh,23px)!important;font-weight:650} .saved-marker{display:inline-block;font-size:11px;color:var(--accent);font-weight:650;margin-top:3px} body.view-now #now .theme-floating{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:8}
@@ -217,7 +217,12 @@ body.view-now #now .eq-overlay>.line h2{font-size:18px;margin:0}
 body.view-now #now .eq-overlay>.panel{margin:0!important;border-radius:0 0 16px 16px!important;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain}
 body.view-now #now .eq-overlay .eq-fader-area .eq-scale,body.view-now #now .eq-overlay .eq-fader-area::before{height:clamp(145px,25dvh,240px)}
 body.view-now #now .eq-overlay #eqBands .eq-band input[type=range]{height:clamp(145px,25dvh,240px)}
- .eq-preset-picker{display:flex;align-items:center;gap:12px;margin:12px 0}.eq-preset-picker label{font-size:13px;white-space:nowrap}.eq-preset-picker select{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--glass-border,#777);padding:8px 12px;background:var(--surface,#242424);color:inherit;font:inherit} </style></head><body><div class="ambient-art" id="ambientArt" aria-hidden="true"></div><div class="app">
+ .eq-preset-picker{display:flex;align-items:center;gap:12px;margin:12px 0}.eq-preset-picker label{font-size:13px;white-space:nowrap}.eq-preset-picker select{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--glass-border,#777);padding:8px 12px;background:var(--surface,#242424);color:inherit;font:inherit} 
+/* One visible division per 1 dB, matching each fader's step=1. */
+.eq-fader-area{position:relative}
+.eq-fader-area::before{background:repeating-linear-gradient(to bottom,transparent 0 calc(4.166667% - 1px),var(--glass-border,#888) calc(4.166667% - 1px) 4.166667%),repeating-linear-gradient(to bottom,transparent 0 calc(12.5% - 1.5px),currentColor calc(12.5% - 1.5px) 12.5%);opacity:.32}
+.eq-fader-area .eq-scale{font-variant-numeric:tabular-nums}
+</style></head><body><div class="ambient-art" id="ambientArt" aria-hidden="true"></div><div class="app">
 
 <nav class="tabs" aria-label="画面切替"><button data-view="library" aria-selected="true">ライブラリ</button><button data-view="albums" aria-selected="false">アルバム</button><button data-view="playlists" aria-selected="false">プレイリスト</button><button data-view="now" aria-selected="false">再生中</button><button data-view="queue" aria-selected="false">再生キュー</button></nav>
 <input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden>
