@@ -45,10 +45,7 @@ function render(canvas,analyser,mode,density=1,palette=0){
     }
    });
   }
-  // Center marker gives the circular modes a clear visual anchor.
-  ctx.beginPath();ctx.arc(cx,cy,Math.min(w,h)*.065,0,Math.PI*2);
-  ctx.fillStyle=palette===0?gradient(ctx,0,cy+base,0,cy-base):color(.5,palette);
-  ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=2*dpr;ctx.strokeStyle=color(.5,palette);ctx.stroke();return;
+  return;
  }
  if(line){
   ctx.beginPath();values.forEach((v,i)=>{const x=(i+.5)/count*w,y=h*(.92-v*.8);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
