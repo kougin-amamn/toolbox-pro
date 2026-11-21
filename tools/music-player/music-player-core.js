@@ -17,7 +17,7 @@ function syncVisualizer(){const active=!$('visualizer').hidden&&current&&!audio.
 $('visualizerToggle').onclick=()=>{
  const showingArt=$('visualizer').hidden;
  if(showingArt){visualStyle=0}else{visualStyle=(visualStyle+1)%7}
- const active=showingArt||visualStyle!==4;
+ const active=showingArt||visualStyle!==6;
  $('visualizer').hidden=!active;
  $('now').classList.toggle('visualizing',active);
  $('visualizerToggle').setAttribute('aria-pressed',String(active));
