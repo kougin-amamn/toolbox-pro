@@ -23,7 +23,7 @@ function render(canvas,analyser,mode,density=1,palette=0){
   ctx.stroke();return;
  }
  const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(data);
- const count=Math.max(12,Math.round((circular?96:64)*scale));
+ const count=Math.max(12,Math.round(64*scale));
  const values=Array.from({length:count},(_,i)=>data[Math.min(data.length-1,Math.floor(Math.pow(i/count,1.7)*data.length*.8))]/255);
  if(circular){
   const cx=w/2,cy=h/2,base=Math.min(w,h)*.23,extent=Math.min(w,h)*.22;
@@ -32,16 +32,26 @@ function render(canvas,analyser,mode,density=1,palette=0){
    values.forEach((v,i)=>{const a=i/count*Math.PI*2-Math.PI/2,r=base+v*extent,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
    ctx.closePath();ctx.lineWidth=2.5*dpr;ctx.strokeStyle=palette===0?gradient(ctx,0,h,0,0):color(.5,palette);ctx.stroke();
   }else{
-   const thickness=Math.max(1.5*dpr,Math.min(6*dpr,Math.PI*2*base/count*.7));
-   ctx.lineWidth=thickness;
+   const angleStep=Math.PI*2/count,angleGap=Math.min(angleStep*.12,.018);
+   const thickness=Math.max(2*dpr,Math.min(12*dpr,Math.PI*2*base/count*.87));
+   ctx.lineWidth=thickness;ctx.lineCap='butt';
    values.forEach((v,i)=>{
-    const a=i/count*Math.PI*2-Math.PI/2,dx=Math.cos(a),dy=Math.sin(a),end=base+v*extent;
+    const a=i*angleStep-Math.PI/2,start=a-angleStep/2+angleGap/2,end=a+angleStep/2-angleGap/2;
+    const maxR=base+v*extent;
     if(segments){
-     const step=Math.max(5*dpr,extent/18),gap=Math.max(1*dpr,step*.22);
-     for(let r=base;r<end;r+=step){const next=Math.min(end,r+step-gap);ctx.strokeStyle=palette===0?heatColor((r-base)/extent):color(v,palette);ctx.beginPath();ctx.moveTo(cx+dx*r,cy+dy*r);ctx.lineTo(cx+dx*next,cy+dy*next);ctx.stroke()}
+     // Baumkuchen-style concentric ring segments: crisp, separated annular bands.
+     const step=Math.max(6*dpr,extent/14),radialGap=Math.max(1.5*dpr,step*.2);
+     for(let r=base;r<maxR;r+=step){
+      const outer=Math.min(maxR,r+step-radialGap);
+      if(outer<=r)continue;
+      ctx.beginPath();ctx.arc(cx,cy,outer,start,end);ctx.arc(cx,cy,r,end,start,true);ctx.closePath();
+      ctx.fillStyle=palette===0?heatColor((r-base)/extent):color(v,palette);ctx.fill();
+     }
     }else{
+     // Thick radial strokes with a fixed-radius heat gradient, not per-value scaling.
+     const dx=Math.cos(a),dy=Math.sin(a);
      ctx.strokeStyle=palette===0?gradient(ctx,cx+dx*base,cy+dy*base,cx+dx*(base+extent),cy+dy*(base+extent)):color(v,palette);
-     ctx.beginPath();ctx.moveTo(cx+dx*base,cy+dy*base);ctx.lineTo(cx+dx*end,cy+dy*end);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(cx+dx*base,cy+dy*base);ctx.lineTo(cx+dx*maxR,cy+dy*maxR);ctx.stroke();
     }
    });
   }
@@ -54,7 +64,7 @@ function render(canvas,analyser,mode,density=1,palette=0){
  }
  const bw=w/count,extent=h*.9,base=h*.95;
  values.forEach((v,i)=>{
-  const top=base-v*extent,x=i*bw+Math.max(1,bw*.12),width=Math.max(1,bw*.76);
+  const top=base-v*extent,x=i*bw+Math.max(.5*dpr,bw*.06),width=Math.max(1,bw*.88);
   if(segments){
    const step=Math.max(5*dpr,h/28),gap=Math.max(1*dpr,step*.23);
    for(let y=base-step;y>=top;y-=step){ctx.fillStyle=palette===0?heatColor((base-y)/extent):color(v,palette);ctx.fillRect(x,y,width,step-gap)}
