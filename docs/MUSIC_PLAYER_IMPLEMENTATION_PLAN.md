@@ -1,4 +1,4 @@
-# Music Player 実装計画 v1.1
+# Music Player 実装計画 v1.2
 状態: 計画確定・実装未着手 / 2026-11-21
 
 ## 前提
@@ -84,3 +84,34 @@ LibraryControllerは索引・検索・メタデータ、PlaybackControllerはHTM
 
 ### 導入しないもの（現時点）
 大型UIフレームワーク、状態管理フレームワーク、重い波形可視化ライブラリ、音声デコードのWASM一式は必要性が確認できるまで採用しない。
+
+## 技術選定の詳細（v1.2、2026-11-21）
+### 採用優先
+- HTMLAudioElement: 再生エンジン。Media Session APIは機能検出で段階的に有効化。
+- File API、Blob URL、IndexedDB、StorageManager API: 標準機能を活用。StorageManager.persist()はユーザー操作に紐付け、保証とはみなさない。
+- Lucide SVG: 利用するSVGのみ選んでローカル配置。全アイコンを含むspriteや全量importは避ける。
+
+### PoC後に採否確定
+- Dexie.js: IndexedDBのスキーマ移行・トランザクション・例外処理が素のIndexedDBより簡素になるか比較。
+- music-metadata: ブラウザではparseBlob(File)を利用可能。ただし現行版はブラウザ利用にバンドラーを要求するため、既存のビルドなし構成との整合、バンドルサイズ、メモリ使用量、MP3/M4A/FLAC/WAVのタグ・アートワーク抽出をPoCで評価。必要なら配布用に事前ビルド済み静的モジュールを同梱する。
+- バージョンはPoC合格時に固定し、ライセンス表記・脆弱性確認を記録。
+
+### ハイブリッド保存の具体的な分離
+- Track: id, filename, size, lastModified, metadata, artworkRef, availability, sourceType。
+- Source: transient File / persisted Blob / permissioned FileSystemFileHandle（利用可能な環境のみ）。
+- Playlist: id, name, orderedTrackIds。Queue: 再生順と履歴を別管理。
+- データベースには原則メタデータを保存し、音源Blobはユーザーが個別または選択範囲を明示して保存したときだけ保存する。
+- 初回登録時のファイル参照はページ再読み込み後に失われる場合がある。次回は未接続状態で曲を表示し、ファイル再選択で紐付ける。
+- Blobの保存前にnavigator.storage.estimate()で目安容量を表示し、失敗時に既存データを破壊しない。保存後もOS・ブラウザによる消去リスクを説明する。
+- 重複判定はファイル名・サイズ・更新日時を候補条件とし、誤検出による自動統合を行わない。
+
+### PoC検証表
+1. Android ChromeでMP3/M4A/FLAC/WAVの再生可否とタグ/アートワーク取得。
+2. PC主要ブラウザで同じテスト。
+3. 100/1000曲のメタデータ読み込み時間、初期表示、検索応答、メモリ使用量を計測。
+4. IndexedDBへの小容量/大容量Blob保存と読み出し、容量不足、再読み込み。
+5. 画面切替時にaudio要素を作り直さず再生が続くこと。
+6. 利用するSVGのみ配信し、ライト/ダーク/キーボードで操作できること。
+
+### 実装の切り分け
+M0でPoCを実施して依存を確定。M1では標準APIのみで再生を成立させ、M2でメタデータ解析ライブラリ、M3でDexie等を必要性に応じ導入する。将来のEQや波形はWeb Audio APIの追加で対応し、初期版の必須条件にしない。
