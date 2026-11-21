@@ -6,12 +6,34 @@ function mp3(a){
  const rates=[44100,48000,32000],br1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],br2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
  let p=0;
  if(a.length>=10&&str(a,0,3)==='ID3')p=10+((a[6]&127)*2097152+(a[7]&127)*16384+(a[8]&127)*128+(a[9]&127))+((a[5]&16)?10:0);
- for(let i=p;i+4<a.length;i++){
-  if(a[i]!==255||(a[i+1]&224)!==224)continue;
+ function frame(i){
+  if(i+4>a.length||a[i]!==255||(a[i+1]&254)!==250)return null;
   const ver=(a[i+1]>>3)&3,layer=(a[i+1]>>1)&3,bi=(a[i+2]>>4)&15,ri=(a[i+2]>>2)&3;
-  if(ver===1||layer!==1||bi===0||bi===15||ri===3)continue;
-  const sr=rates[ri]/(ver===3?1:ver===2?2:4),kbps=(ver===3?br1:br2)[bi],channels=(a[i+3]>>6)===3?1:2;
-  return {format:'MP3',encoding:'MPEG Audio Layer III',sampleRate:sr,bitrate:kbps,channels:channels===1?'Mono':'Stereo',bitDepth:null,bitrateMode:null};
+  if(ver===1||layer!==1||bi===0||bi===15||ri===3)return null;
+  const sr=rates[ri]/(ver===3?1:ver===2?2:4),kbps=(ver===3?br1:br2)[bi],pad=(a[i+2]>>1)&1;
+  const length=Math.floor((ver===3?144000:72000)*kbps/sr)+pad;
+  if(length<24)return null;
+  return {ver,sr,kbps,length,channels:(a[i+3]>>6)===3?1:2,crc:!(a[i+1]&1)};
+ }
+ for(let i=p;i+4<a.length;i++){
+  const first=frame(i);if(!first)continue;
+  // Validate the next frame to avoid matching sync-like bytes in metadata.
+  const second=frame(i+first.length);
+  if(!second||second.sr!==first.sr||second.ver!==first.ver)continue;
+  const sideInfo=first.ver===3?(first.channels===1?17:32):(first.channels===1?9:17);
+  const xing=i+4+(first.crc?2:0)+sideInfo;
+  const marker=xing+4<=a.length?str(a,xing,4):'';
+  const vbri=i+4+32;
+  let mode=marker==='Xing'?'VBR':marker==='Info'?'CBR':vbri+4<=a.length&&str(a,vbri,4)==='VBRI'?'VBR':null;
+  const observed=new Set([first.kbps,second.kbps]);
+  let pos=i+first.length+second.length,seen=2;
+  while(seen<160&&pos+4<=a.length){
+   const next=frame(pos);if(!next||next.sr!==first.sr||next.ver!==first.ver)break;
+   observed.add(next.kbps);seen++;pos+=next.length;
+  }
+  if(observed.size>1)mode='VBR';
+  else if(!mode&&seen>=24)mode='CBR'; // sampled frames; not a whole-file guarantee
+  return {format:'MP3',encoding:'MPEG Audio Layer III',sampleRate:first.sr,bitrate:first.kbps,channels:first.channels===1?'Mono':'Stereo',bitDepth:null,bitrateMode:mode};
  }
  return null;
 }
