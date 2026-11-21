@@ -10,14 +10,17 @@ async function readArt(t){if(!t?.file||artUrls.has(t.id))return;try{const blob=a
 let eqEnabled=false;
 const eqFrequencies=[31,62,125,250,500,1000,2000,4000,8000,16000],eqLabels=['31','62','125','250','500','1k','2k','4k','8k','16k'];const eqPresets={"Flat":[0,0,0,0,0,0,0,0,0,0],"Bass Boost":[6,5,4,2,1,0,0,0,0,0],"Deep Bass":[9,8,6,3,0,-1,-2,-2,-1,0],"Treble Boost":[0,0,0,0,0,1,2,4,5,6],"Vocal":[-2,-1,0,1,3,4,3,1,0,-1],"Pop":[2,3,2,0,-1,1,3,4,3,2],"Rock":[5,4,2,0,-2,-1,2,4,5,4],"Jazz":[3,2,1,2,3,2,1,2,3,3],"Classical":[3,2,1,0,0,0,1,2,3,4],"Dance":[6,5,3,0,-2,0,2,4,5,5],"Electronic":[5,4,2,0,-1,1,3,5,5,4],"Hip-Hop":[7,6,4,1,0,1,3,2,1,0],"Acoustic":[0,1,2,3,3,2,2,1,0,0],"Speech":[-8,-6,-3,0,3,5,4,1,-3,-6],"Cinema":[7,6,3,0,1,2,3,4,4,3],"Loudness":[5,4,2,0,-2,-2,0,2,4,5],"V-Shape":[5,4,2,0,-2,-2,0,2,4,5],"Warm":[4,3,2,1,0,-1,-2,-2,-3,-3],"Bright":[-3,-2,-1,0,1,2,3,4,5,5],"Night":[-2,-1,0,1,2,2,1,0,-2,-3]};let audioContext=null,eqFilters=[],eqSource=null,eqPreampNode=null,visualAnalyser=null;
 function initEq(){if(audioContext)return;const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;audioContext=new Context();eqSource=audioContext.createMediaElementSource(audio);eqFilters=eqFrequencies.map((freq,i)=>{const filter=audioContext.createBiquadFilter();filter.type=i===0?'lowshelf':i===4?'highshelf':'peaking';filter.frequency.value=freq;if(i>0&&i<9)filter.Q.value=1;return filter});let node=eqSource;for(const filter of eqFilters){node.connect(filter);node=filter}eqPreampNode=audioContext.createGain();node.connect(eqPreampNode);visualAnalyser=audioContext.createAnalyser();visualAnalyser.fftSize=2048;visualAnalyser.smoothingTimeConstant=.78;eqPreampNode.connect(visualAnalyser);visualAnalyser.connect(audioContext.destination);updateEq()}
-let visualStyle=0,visualFrame=0,visualDensity=0;
-function drawVisualizer(){if($('visualizer').hidden||!visualAnalyser||!current||audio.paused){visualFrame=0;return}MusicVisualizer.render($('visualizerCanvas'),visualAnalyser,visualStyle,visualDensity);visualFrame=requestAnimationFrame(drawVisualizer)}
+let visualStyle=0,visualFrame=0,visualDensity=0,visualPalette=0;
+try{visualPalette=Math.max(0,Math.min(7,Number(localStorage.getItem('music-player-visual-palette'))||0))}catch(e){}
+function syncPaletteButton(){const b=$('visualizerPalette');b.hidden=$('visualizer').hidden;const name=MusicVisualizer.paletteNames[visualPalette];b.setAttribute('aria-label','配色：'+name+'。タップで次の色へ');b.title='配色：'+name;b.querySelector('.palette-dot').style.background=visualPalette===0?'linear-gradient(135deg,#668cdb,#a7c5c7,#d99191)':MusicVisualizer.paletteColors[visualPalette]}
+$('visualizerPalette').onclick=()=>{visualPalette=(visualPalette+1)%MusicVisualizer.paletteNames.length;try{localStorage.setItem('music-player-visual-palette',String(visualPalette))}catch(e){}syncPaletteButton()};
+function drawVisualizer(){if($('visualizer').hidden||!visualAnalyser||!current||audio.paused){visualFrame=0;return}MusicVisualizer.render($('visualizerCanvas'),visualAnalyser,visualStyle,visualDensity,visualPalette);visualFrame=requestAnimationFrame(drawVisualizer)}
 function syncVisualizer(){const active=!$('visualizer').hidden&&current&&!audio.paused;if(active){initEq();audioContext?.resume().catch(()=>{});if(!visualFrame&&visualAnalyser)visualFrame=requestAnimationFrame(drawVisualizer)}else{if(visualFrame)cancelAnimationFrame(visualFrame);visualFrame=0}}
 // Cycle through artwork and the four visualizer modes using the top-right icon.
 $('visualizerToggle').onclick=()=>{
  const showingArt=$('visualizer').hidden;
- if(showingArt){visualStyle=0}else{visualStyle=(visualStyle+1)%7}
- const active=showingArt||visualStyle!==6;
+ if(showingArt){visualStyle=0}else{visualStyle=(visualStyle+1)%(MusicVisualizer.labels.length+1)}
+ const active=showingArt||visualStyle!==MusicVisualizer.labels.length;
  $('visualizer').hidden=!active;
  $('now').classList.toggle('visualizing',active);
  $('visualizerToggle').setAttribute('aria-pressed',String(active));
@@ -25,6 +28,7 @@ $('visualizerToggle').onclick=()=>{
  $('visualizerToggle').setAttribute('aria-label',label);
  $('visualizerToggle').title=label;
  $('visualizerToggle').querySelector('use').setAttribute('href',active?'./music-player-icons.svg#artModeIcon':'./music-player-icons.svg#visualizerModeIcon');
+ syncPaletteButton();
  syncVisualizer();
 };
 audio.addEventListener('play',syncVisualizer);audio.addEventListener('pause',syncVisualizer);audio.addEventListener('ended',syncVisualizer);
