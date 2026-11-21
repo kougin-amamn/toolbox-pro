@@ -1,9 +1,38 @@
-const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../../tools/music-player/storage.js'),'utf8');
-const data={tracks:new Map(),audio:new Map()};
-function request(run){const req={onsuccess:null,onerror:null};queueMicrotask(()=>{try{req.result=run();req.onsuccess?.()}catch(e){req.error=e;req.onerror?.()}});return req}
-const indexedDB={open(){const req={onupgradeneeded:null,onsuccess:null,onerror:null};queueMicrotask(()=>{const db={objectStoreNames:{contains:n=>data[n]!==undefined},createObjectStore(){},transaction(store){const tx={oncomplete:null,onerror:null,onabort:null,objectStore(){return{put:v=>request(()=>{data[store].set(v.id,v);return v.id}),get:id=>request(()=>data[store].get(id)),getAll:()=>request(()=>[...data[store].values()]),delete:id=>request(()=>data[store].delete(id))}}};queueMicrotask(()=>{});return tx},close(){}};req.result=db;req.onsuccess?.()});return req}};
-/* Test IndexedDB API with completion after request success. */
-const original=indexedDB.open;indexedDB.open=()=>{const r=original();const cb=()=>{const db=r.result;const old=db.transaction;db.transaction=(name,mode)=>{const tx=old(name,mode);const oldStore=tx.objectStore;tx.objectStore=()=>{const s=oldStore();return Object.fromEntries(Object.entries(s).map(([k,fn])=>[k,(...args)=>{const req=fn(...args);const originalSuccess=()=>{};queueMicrotask(()=>queueMicrotask(()=>tx.oncomplete?.()));return req}]))};return tx}};return r};
-const context={window:{indexedDB,navigator:{storage:{estimate:async()=>({usage:10,quota:100})}}},indexedDB,navigator:{storage:{estimate:async()=>({usage:10,quota:100})}},queueMicrotask};vm.runInNewContext(source,context);
-(async()=>{const store=context.window.MusicStore;await store.remember({id:'a',name:'Song',file:{size:123,lastModified:5}});assert.equal((await store.list())[0].name,'Song');assert.equal(await store.getAudio('a'),null);await store.saveAudio({id:'a',file:{size:123}});assert.equal((await store.getAudio('a')).size,123);await store.removeAudio('a');assert.equal(await store.getAudio('a'),null);assert.equal((await store.estimate()).quota,100);console.log('OK music player hybrid storage')})().catch(e=>{console.error(e);process.exitCode=1});
+const tables={tracks:new Map(),audio:new Map()};
+const db={
+ objectStoreNames:{contains:name=>name in tables},
+ createObjectStore(name){tables[name]=new Map()},
+ close(){},
+ transaction(name){
+  const tx={oncomplete:null,onerror:null,onabort:null};
+  tx.objectStore=()=>Object.fromEntries(['put','get','getAll','delete'].map(method=>[method,(arg)=>{
+   const req={onsuccess:null,onerror:null,result:undefined,error:null};
+   queueMicrotask(()=>{try{
+    if(method==='put'){tables[name].set(arg.id,arg);req.result=arg.id}
+    if(method==='get')req.result=tables[name].get(arg);
+    if(method==='getAll')req.result=[...tables[name].values()];
+    if(method==='delete')tables[name].delete(arg);
+    req.onsuccess?.({target:req});
+    queueMicrotask(()=>tx.oncomplete?.());
+   }catch(e){req.error=e;req.onerror?.();tx.onerror?.()}});return req;
+  }]));
+  return tx;
+ }
+};
+const indexedDB={open(){const req={result:null,onsuccess:null,onerror:null,onupgradeneeded:null};queueMicrotask(()=>{req.result=db;req.onsuccess?.()});return req}};
+const context={window:{indexedDB,navigator:{storage:{estimate:async()=>({usage:10,quota:100})}}},indexedDB,navigator:{storage:{estimate:async()=>({usage:10,quota:100})}}};
+vm.runInNewContext(source,context);
+(async()=>{
+ const store=context.window.MusicStore;
+ await store.remember({id:'a',name:'Song',file:{size:123,lastModified:5}});
+ assert.equal((await store.list())[0].name,'Song');
+ assert.equal(await store.getAudio('a'),null);
+ await store.saveAudio({id:'a',file:{size:123}});
+ assert.equal((await store.getAudio('a')).size,123);
+ await store.removeAudio('a');assert.equal(await store.getAudio('a'),null);
+ assert.equal((await store.estimate()).quota,100);
+ await store.removeTrack('a');assert.equal((await store.list()).length,0);
+})().catch(e=>{console.error(e);process.exitCode=1});
