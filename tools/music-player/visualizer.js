@@ -25,7 +25,7 @@ function render(canvas,analyser,mode,density=1){
  const scale=[.55,1,1.5][Math.max(0,Math.min(2,density))]||1;
  const count=mode===2?Math.round(96*scale):mode===3?Math.max(8,Math.min(72,Math.round(w/(12*dpr)*scale))):Math.round(64*scale);
  if(mode===2){
-  const radius=Math.min(w,h)*.24,cx=w/2,cy=h/2;
+  const radius=Math.min(w,h)*.24,cx=w/2,cy=h/2;ctx.lineWidth=Math.max(1.5*dpr,Math.min(7*dpr,Math.PI*2*radius/count*.68));
   for(let i=0;i<count;i++){const a=i/count*Math.PI*2-Math.PI/2,v=data[Math.min(data.length-1,Math.floor(Math.pow(i/count,1.7)*data.length*.8))]/255,outer=radius+v*Math.min(w,h)*.21;ctx.strokeStyle=heatColor(v);ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius);ctx.lineTo(cx+Math.cos(a)*outer,cy+Math.sin(a)*outer);ctx.stroke()}return;
  }
  const bw=w/count;
