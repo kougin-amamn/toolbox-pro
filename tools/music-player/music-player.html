@@ -111,9 +111,27 @@ body.view-now #now #repeat .repeat-mark{right:calc(50% - 22px);bottom:3px}
 .volume-popover{bottom:clamp(106px,16vh,144px)}
 @media(max-height:700px){body.view-now #now .art.large{width:min(calc(100% - 48px),400px,max(80px,calc(100dvh - 405px)))}body.view-now #now .controls{grid-template-rows:58px 44px!important}}
 @media(max-width:380px){body.view-now #now .art.large{max-width:calc(100% - 40px);width:min(calc(100% - 40px),400px,calc(100dvh - 445px))}}
+
+/* Vertical equalizer sliders: drag up to boost, down to cut. */
+#eqBands.eq-bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,1vw,10px);overflow:visible;padding:12px 2px 8px}
+#eqBands .eq-band{min-width:0;gap:8px}
+#eqBands .eq-band label{font-size:clamp(9px,2.4vw,12px);white-space:nowrap;color:var(--secondary)}
+#eqBands .eq-band input[type=range]{appearance:auto;writing-mode:vertical-lr;direction:rtl;touch-action:none;width:100%;height:clamp(150px,29dvh,290px);min-height:150px;min-width:0;max-width:38px;cursor:ns-resize;accent-color:var(--accent)}
+#eqBands .eq-band output{font-size:clamp(9px,2.3vw,12px);white-space:nowrap}
+body.view-equalizer #equalizer{max-width:720px;margin:0 auto}
+body.view-equalizer #eqGraph{max-height:180px}
+@media(max-width:400px){#eqBands.eq-bands{gap:1px}#eqBands .eq-band{gap:5px}#eqBands .eq-band input[type=range]{height:clamp(150px,26dvh,230px)}}
+@supports not (writing-mode:vertical-lr){#eqBands .eq-band input[type=range]{writing-mode:initial;transform:rotate(-90deg);width:170px;height:32px;margin:70px -70px}}
+/* No source selected: preserve centered controls without an oversized placeholder. */
+body.view-now #now.no-track{grid-template-rows:minmax(0,1fr) auto auto auto auto auto}
+body.view-now #now.no-track .art.large{width:min(48vw,180px,calc(100dvh - 420px));height:auto;aspect-ratio:1;opacity:.55;align-self:end}
+body.view-now #now.no-track #nowTitle{font-size:clamp(18px,3vh,25px)}
+body.view-now #now.no-track #nowArtist{font-size:14px}
+body.view-now #now.no-track #seek{opacity:.35}
+body.view-now #now.no-track .controls button:disabled{opacity:.35}
 </style></head><body><div class="ambient-art" id="ambientArt" aria-hidden="true"></div><div class="app">
 <button class="btn square ghost theme-floating" id="themeToggle" type="button" aria-label="ライトテーマに切り替え" aria-pressed="false" title="テーマ切替"><svg class="icon"><use href="#sunIcon"/></svg></button>
-<nav class="tabs" aria-label="画面切替"><button data-view="library" aria-selected="true">ライブラリ</button><button data-view="albums" aria-selected="false">アルバム</button><button data-view="playlists" aria-selected="false">プレイリスト</button><button data-view="now" aria-selected="false">再生中</button><button data-view="queue" aria-selected="false">再生キュー</button><button data-view="equalizer" aria-selected="false">Equalizer</button></nav>
+<nav class="tabs" aria-label="画面切替"><button data-view="library" aria-selected="true">ライブラリ</button><button data-view="albums" aria-selected="false">アルバム</button><button data-view="playlists" aria-selected="false">プレイリスト</button><button data-view="now" aria-selected="false">再生中</button><button data-view="queue" aria-selected="false">再生キュー</button></nav>
 <input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden>
 <main>
 <section id="library"><div class="line"><h2>すべての曲 <span class="muted small" id="count"></span></h2><button class="btn" id="add">＋ 追加</button></div><input id="search" class="search" placeholder="曲名・ファイル名を検索" aria-label="曲を検索"><div class="top-actions"><button class="btn" id="saveAll">音源をまとめて保存</button><button class="btn ghost" id="removeMissing">再選択が必要な曲を削除</button></div><div id="tracks"></div><p class="muted small">音源をブラウザに保存すると、次回から再選択せずに再生できます。端末の元ファイルは変更しません。</p></section>
@@ -140,9 +158,10 @@ function drawEq(){const vals=[...document.querySelectorAll('[data-eq]')].map(el=
 function setTheme(light){document.documentElement.dataset.theme=light?'light':'dark';$('themeToggle').setAttribute('aria-pressed',String(light));$('themeToggle').setAttribute('aria-label',light?'ダークテーマに切り替え':'ライトテーマに切り替え');icon($('themeToggle'),light?'moonIcon':'sunIcon');try{localStorage.setItem('music-player-theme',light?'light':'dark')}catch(e){}}
 const time=s=>Number.isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 let noticeTimer;function clearNotice(){clearTimeout(noticeTimer);$('notice').textContent='';$('notice').className='';$('notice').hidden=true}function msg(s){clearTimeout(noticeTimer);$('notice').hidden=false;$('notice').textContent=s;$('notice').className='notice';noticeTimer=setTimeout(clearNotice,4000)}
-function view(v){clearNotice();document.body.classList.toggle('view-now',v==='now');document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==v);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));render();}
+function view(v){clearNotice();document.body.classList.toggle('view-now',v==='now');document.body.classList.toggle('view-equalizer',v==='equalizer');document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==v);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));render();}
 function icon(btn,id){btn.querySelector('use').setAttribute('href','#'+id)}
 function render(){
+ $('now').classList.toggle('no-track',!current);$('seek').disabled=!current;$('prev').disabled=!current;$('next').disabled=!current;
  const ambientUrl=current&&artUrls.get(current.id);$('ambientArt').style.backgroundImage=ambientUrl?'url("'+ambientUrl+'")':'none';
  $('count').textContent=tracks.length+' 曲';
  const q=$('search').value.toLowerCase();$('tracks').innerHTML=tracks.filter(t=>(t.name+' '+(t.artist||'')+' '+(t.album||'')).toLowerCase().includes(q)).map(t=>'<div class="song"><div class="art">'+artHtml(t)+'</div><div class="meta"><strong>'+safe(t.name)+'</strong><span class="muted small">'+(t.artist||t.album||'')+' '+(t.file?'':'音源の再選択が必要')+'</span></div><div class="actions"><button class="btn square" data-action="playtrack" data-id="'+t.id+'" aria-label="'+safe(t.name)+'を再生">▶</button><button class="btn square ghost" data-action="enqueue" data-id="'+t.id+'" aria-label="'+safe(t.name)+'をキューに追加">＋</button><button class="btn square ghost" data-action="save" data-id="'+t.id+'" aria-label="'+safe(t.name)+'をブラウザに保存" title="音源を保存">↓</button><button class="btn square ghost" data-action="delete" data-id="'+t.id+'" aria-label="'+safe(t.name)+'を削除" title="ライブラリから削除">×</button></div></div>').join('')||'<div class="empty">音楽ファイルを追加してください</div>';
