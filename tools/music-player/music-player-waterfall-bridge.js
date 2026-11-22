@@ -1,0 +1,40 @@
+/* Isolated bridge: playback stays in Music Player; only local audio data is analyzed. */
+(function(root){
+'use strict';
+const frame=document.getElementById('waterfallFrame');
+const canvas=document.getElementById('visualizerCanvas');
+let ready=false,loaded=null,pending=null,active=false,last=0;
+const send=(action,data={})=>{if(ready&&frame.contentWindow)frame.contentWindow.postMessage({kind:'music-waterfall',action,...data},location.origin)};
+function selected(){return visualStyle===MusicVisualizer.labels.length-1&&!document.getElementById('visualizer').hidden}
+function syncVisibility(){
+ active=selected();
+ frame.hidden=!active;canvas.hidden=active;document.getElementById('waterfallStatus').hidden=!active;
+ document.getElementById('visualizerPalette').hidden=active||document.getElementById('visualizer').hidden;
+ if(active&&current?.file&&loaded!==current.file)load(current);
+ if(active)send('sync',{time:audio.currentTime,playing:!audio.paused});
+}
+function load(track){
+ const file=track?.file||null;
+ if(loaded===file)return;
+ if(!active){loaded=null;pending=null;return}
+ loaded=file;pending=file;
+ document.getElementById('waterfallStatus').textContent=file?'解析中…':'ローカル音源のみ対応';
+ if(!file){send('clear');return}
+ send('load',{file});
+}
+root.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+ const m=e.data;if(m?.kind!=='music-waterfall')return;
+ if(m.action==='ready'){ready=true;if(pending)send('load',{file:pending});syncVisibility()}
+ if(m.action==='analyzed')document.getElementById('waterfallStatus').textContent=
+  (Number.isFinite(m.bpm)?m.bpm.toFixed(1)+' BPM':'BPM未確定')+' / '+(m.meter?m.meter+'/4拍子（推定）':'拍子未確定');
+ if(m.action==='error')document.getElementById('waterfallStatus').textContent='解析できませんでした';
+});
+function tick(now){
+ requestAnimationFrame(tick);
+ if(!active||document.hidden||now-last<40)return;
+ last=now;send('sync',{time:audio.currentTime,playing:!audio.paused});
+}
+requestAnimationFrame(tick);
+root.MusicWaterfall={load,syncVisibility};
+})(window);

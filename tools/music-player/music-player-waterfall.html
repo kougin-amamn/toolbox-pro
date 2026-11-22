@@ -1,0 +1,426 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D Spectrum Waterfall — Prototype</title><style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#090d16;color:#eef3ff}*{box-sizing:border-box}body{margin:0;overflow:hidden}#stage{position:fixed;inset:0}canvas{display:block}.panel{position:fixed;z-index:2;top:16px;left:16px;right:16px;max-width:490px;background:#101827e8;border:1px solid #ffffff22;border-radius:18px;padding:16px;backdrop-filter:blur(14px);box-shadow:0 12px 45px #0006}.heading{font-size:16px;font-weight:750;letter-spacing:.02em;margin-bottom:6px}.sub{font-size:12px;color:#aab8d1;margin-bottom:14px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,.file{font:inherit;font-size:13px;color:#eef3ff;background:#26334b;border:1px solid #ffffff24;border-radius:10px;padding:9px 12px;cursor:pointer}button:hover,.file:hover{background:#354762}button.active{background:#346d8d;border-color:#71d5e4}.file input{display:none}.line{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#c3cee1}.line input{flex:1;accent-color:#68cde3;min-width:70px}.status{font-size:12px;color:#aebfd8;margin-top:11px;min-height:17px}.legend{position:fixed;right:20px;bottom:20px;z-index:2;color:#b9c9df;font-size:12px;text-align:right;line-height:1.8;pointer-events:none;text-shadow:0 1px 5px #000}.pill{display:inline-block;padding:2px 7px;border:1px solid #ffffff30;border-radius:7px;background:#101827aa}.bottom{position:fixed;left:20px;bottom:20px;z-index:2;color:#92a6c3;font-size:11px;pointer-events:none}@media(max-width:600px){.panel{top:8px;left:8px;right:8px;padding:12px}.heading{font-size:14px}.sub{margin-bottom:10px}.controls{gap:5px}button,.file{padding:8px;font-size:12px}.legend{bottom:12px;right:12px}.bottom{display:none}}
+body.embed .panel,body.embed .legend,body.embed .bottom{display:none!important}body.embed #stage{inset:0}body.embed{background:#111}</style></head><body><div id="stage"></div><section class="panel"><div class="heading">3D SPECTRUM WATERFALL</div><div class="sub">24帯域・バー内部の高さ方向グラデーション・60fps目標</div><div class="controls"><label class="file">♪ 音楽を選択<input id="file" type="file" accept="audio/*"></label><button id="play" disabled>再生</button><button id="demo">デモ表示</button></div><div class="line"><span>カメラ</span><button data-camera="oblique" class="active">斜め</button><button data-camera="front">正面</button><button data-camera="top">真上</button><button id="reset">初期化</button></div><div class="line"><span>流速</span><button id="slow" class="active">遅い</button><button id="fast">速い</button><output id="historyLabel">履歴 約2.0秒</output></div><div class="line"><span>事前解析</span><output id="beatLabel">未解析</output></div><div class="line"><span>BPM</span><strong id="bpmValue">—</strong><span>拍子</span><strong id="meterValue">—</strong><span>検出拍数</span><strong id="beatCount">—</strong></div><div class="line"><span>拍位置</span><output id="beatPosition">—</output><span>次の拍</span><output id="nextBeat">—</output></div><div class="status" id="status">音楽を選択するか、デモ表示を押してください。</div></section><div class="legend"><span class="pill">横：周波数</span>　<span class="pill">奥：時間（滑らかに流れる）</span><div>ドラッグ：回転　スクロール：拡大縮小</div></div><div class="bottom">Standalone Three.js prototype · 音声は外部へ送信しません</div><audio id="audio" preload="metadata"></audio><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id),stage=$('stage');const scene=new THREE.Scene();scene.background=new THREE.Color(0x090d16);scene.fog=new THREE.FogExp2(0x090d16,.018);const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,300);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.07;orbit.minDistance=10;orbit.maxDistance=95;orbit.target.set(0,2,0);scene.add(new THREE.HemisphereLight(0x99bde8,0x172133,2.2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-10,24,14);scene.add(light);
+const BANDS=24,ROWS=24,WIDTH=18,DEPTH=18;const FPS=60,FRAME=1000/FPS;const cube=new THREE.BoxGeometry(.52,1,.52);const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.38,metalness:.13});const mesh=new THREE.InstancedMesh(cube,material,BANDS*ROWS);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
+// A separate, static baseline stays visible even when no frequency is detected.
+const BASE_H=.10, SILENCE=.025;
+const baseline=new THREE.InstancedMesh(cube,new THREE.MeshStandardMaterial({color:0x24415e,roughness:.65,metalness:.06}),BANDS*ROWS);
+const baselineDummy=new THREE.Object3D();
+for(let r=0;r<ROWS;r++)for(let b=0;b<BANDS;b++){
+ baselineDummy.position.set((b/(BANDS-1)-.5)*WIDTH,BASE_H/2,DEPTH/2-r*DEPTH/(ROWS-1));
+ baselineDummy.scale.set(1,BASE_H,1);baselineDummy.updateMatrix();
+ baseline.setMatrixAt(r*BANDS+b,baselineDummy.matrix);
+}
+baseline.instanceMatrix.needsUpdate=true;scene.add(baseline);
+const dummy=new THREE.Object3D();
+// Vertical temperature gradient: color is determined by the actual height
+// of each point on a pillar, not by the pillar's overall height or frequency.
+// All pillars share the same absolute height-to-color scale.
+// Seven stops: indigo-blue, blue, cyan, green, yellow, orange, red.
+material.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace(
+  '#include <common>', '#include <common>\nvarying float vBarHeight;'
+ ).replace(
+  '#include <begin_vertex>',
+  '#include <begin_vertex>\n' +
+  'vBarHeight = max(0.0, (position.y + 0.5) * instanceMatrix[1][1]);'
+ );
+ shader.fragmentShader=shader.fragmentShader.replace(
+  '#include <common>',
+  '#include <common>\nvarying float vBarHeight;\n' +
+  'vec3 temperatureAtHeight(float y) {\n' +
+  ' float x = clamp(y / 8.4, 0.0, 1.0);\n' +
+  ' vec3 c0 = vec3(0.055, 0.075, 0.58); // indigo-blue\n' +
+  ' vec3 c1 = vec3(0.035, 0.29, 0.98); // blue\n' +
+  ' vec3 c2 = vec3(0.04, 0.78, 0.98); // cyan\n' +
+  ' vec3 c3 = vec3(0.12, 0.84, 0.44); // green\n' +
+  ' vec3 c4 = vec3(0.98, 0.88, 0.20); // yellow\n' +
+  ' vec3 c5 = vec3(1.0, 0.43, 0.065); // orange\n' +
+  ' vec3 c6 = vec3(0.99, 0.065, 0.065); // red\n' +
+  ' float segment = min(5.9999, x * 6.0);\n' +
+  ' float f = smoothstep(0.0, 1.0, fract(segment));\n' +
+  ' if (segment < 1.0) return mix(c0, c1, f);\n' +
+  ' if (segment < 2.0) return mix(c1, c2, f);\n' +
+  ' if (segment < 3.0) return mix(c2, c3, f);\n' +
+  ' if (segment < 4.0) return mix(c3, c4, f);\n' +
+  ' if (segment < 5.0) return mix(c4, c5, f);\n' +
+  ' return mix(c5, c6, f);\n' +
+  '}\n'
+ ).replace(
+  '#include <color_fragment>',
+  '#include <color_fragment>\ndiffuseColor.rgb *= temperatureAtHeight(vBarHeight);'
+ );
+};
+const values=new Float32Array(BANDS*ROWS);const grid=new THREE.GridHelper(30,15,0x2a4968,0x1c2a3d);grid.position.y=-.05;scene.add(grid);const edgeMat=new THREE.LineBasicMaterial({color:0x44647d,transparent:true,opacity:.45});const axes=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-WIDTH/2,0,DEPTH/2),new THREE.Vector3(WIDTH/2,0,DEPTH/2),new THREE.Vector3(WIDTH/2,0,-DEPTH/2)]);scene.add(new THREE.Line(axes,edgeMat));
+let historySeconds=2,amplitude=.7,acc=0,last=performance.now(),dirty=true,demo=false,context,analyser,source,objectUrl=null,frequency;
+const audio=$('audio');
+let speedMode='slow',analysis=null,analysisSerial=0,analysisBusy=false;
+function setCamera(mode){const targets={oblique:[27,21,31],front:[0,13,38],top:[0,42,.01]};camera.position.set(...targets[mode]);orbit.target.set(0,2,0);orbit.update();document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode))}
+setCamera('oblique');document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>setCamera(b.dataset.camera));$('reset').onclick=()=>setCamera('oblique');
+function setSpeed(mode){speedMode=mode;historySeconds=mode==='slow'?2:.8;$('slow').classList.toggle('active',mode==='slow');$('fast').classList.toggle('active',mode==='fast');$('historyLabel').textContent='履歴 約'+historySeconds.toFixed(1)+'秒';resetMotion()}
+$('slow').onclick=()=>setSpeed('slow');$('fast').onclick=()=>setSpeed('fast');
+function initAudio(){if(context)return;context=new (window.AudioContext||window.webkitAudioContext)();analyser=context.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.72;frequency=new Uint8Array(analyser.frequencyBinCount);initBins();source=context.createMediaElementSource(audio);source.connect(analyser);analyser.connect(context.destination)}
+$('file').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ const serial=++analysisSerial;
+ audio.pause();if(objectUrl)URL.revokeObjectURL(objectUrl);
+ objectUrl=URL.createObjectURL(file);audio.src=objectUrl;audio.load();
+ demo=false;$('demo').classList.remove('active');$('play').disabled=true;
+ $('status').textContent='音楽を事前解析しています…';$('beatLabel').textContent='解析中';
+ analysis=null;analysisBusy=true;resetMotion();
+ try{
+  const result=await analyzeFile(file);
+  if(serial!==analysisSerial)return;
+  analysis=result;
+  showAnalysis(result);
+  $('status').textContent=file.name+' — 解析完了（再生中は固定）';
+ }catch(err){
+  if(serial!==analysisSerial)return;
+  showAnalysis(null);$('beatLabel').textContent='解析不可・一定速度';
+  $('status').textContent='事前解析できませんでした。通常表示で再生可能です。';
+ }finally{if(serial===analysisSerial){analysisBusy=false;$('play').disabled=false}}
+};
+$('play').onclick=async()=>{
+ try{
+  if(analysisBusy)return;
+  initAudio();await context.resume();
+  if(audio.paused){await audio.play();demo=false;$('demo').classList.remove('active')}
+  else audio.pause();
+ }catch(e){$('status').textContent='再生できません: '+e.message}
+};
+audio.onplay=()=>$('play').textContent='一時停止';
+audio.onpause=()=>$('play').textContent='再生';
+audio.onended=()=>$('play').textContent='再生';
+audio.onseeked=resetMotion;
+$('demo').onclick=()=>{
+ demo=!demo;audio.pause();resetMotion();
+ $('demo').classList.toggle('active',demo);
+ $('status').textContent=demo?'デモ：120 BPM・4/4拍子で固定':'デモ停止';
+ if(demo){$('bpmValue').textContent='120.0';$('meterValue').textContent='4/4（デモ）';$('beatCount').textContent='—';$('beatLabel').textContent='デモ';}else showAnalysis(analysis);
+};
+// Keep the original cuboid geometry, PBR lighting and blue-to-warm colour mapping.
+// Cache the analyser read once per sample, not once for every frequency band.
+const lowBins=new Uint16Array(BANDS),highBins=new Uint16Array(BANDS);
+function initBins(){
+ const count=frequency.length;
+ for(let b=0;b<BANDS;b++){
+  lowBins[b]=Math.floor(2*Math.pow(count/2,b/BANDS));
+  highBins[b]=Math.min(count,Math.max(lowBins[b]+1,Math.floor(2*Math.pow(count/2,(b+1)/BANDS))));
+ }
+}
+// Ellis (2007)-inspired offline beat tracking:
+// spectral-flux onset envelope -> weighted tempo autocorrelation ->
+// dynamic programming with log-period transition penalty -> backtrace.
+// Meter inference is an additional heuristic, not part of the Ellis algorithm.
+async function analyzeFile(file){
+ const raw=await file.arrayBuffer();
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();
+ let audioBuffer;
+ try{audioBuffer=await ctx.decodeAudioData(raw)}finally{await ctx.close()}
+ const channels=audioBuffer.numberOfChannels,sr=audioBuffer.sampleRate;
+ const sources=Array.from({length:channels},(_,i)=>audioBuffer.getChannelData(i));
+ const rate=8000,N=256,hop=80,frameSeconds=hop/rate;
+ const total=Math.ceil(audioBuffer.duration/frameSeconds);
+ const onset=new Float32Array(total),prev=new Float32Array(24);
+ const spectralFrames=new Float32Array(total*24);let spectralMax=0;
+ const re=new Float64Array(N),im=new Float64Array(N);
+ const hann=Float32Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(N-1)));
+ const bandIndex=new Uint8Array(N/2);
+ for(let k=1;k<N/2;k++){
+  const hz=k*rate/N,mel=2595*Math.log10(1+hz/700);
+  bandIndex[k]=Math.min(23,Math.floor(mel/(2595*Math.log10(1+4000/700))*24));
+ }
+ const bands=new Float32Array(24);
+ let peak=0;
+ for(let f=0;f<total;f++){
+  const base=Math.round(f*hop*sr/rate);
+  for(let i=0;i<N;i++){
+   const at=base+Math.round(i*sr/rate);
+   let v=0;
+   if(at<audioBuffer.length)for(let c=0;c<channels;c++)v+=sources[c][at]/channels;
+   re[i]=v*hann[i];im[i]=0;
+  }
+  // Radix-2 FFT.
+  for(let i=1,j=0;i<N;i++){
+   let bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+   if(i<j){let v=re[i];re[i]=re[j];re[j]=v;v=im[i];im[i]=im[j];im[j]=v}
+  }
+  for(let len=2;len<=N;len<<=1){
+   const a=-2*Math.PI/len;
+   for(let i=0;i<N;i+=len)for(let j=0;j<len/2;j++){
+    const angle=a*j,co=Math.cos(angle),si=Math.sin(angle),u=i+j,v=u+len/2;
+    const tr=re[v]*co-im[v]*si,ti=re[v]*si+im[v]*co;
+    re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;
+   }
+  }
+  bands.fill(0);
+  for(let k=1;k<N/2;k++)bands[bandIndex[k]]+=Math.hypot(re[k],im[k]);
+  let flux=0;
+  for(let b=0;b<24;b++){
+   const log=Math.log1p(bands[b]);
+   spectralFrames[f*24+b]=log;spectralMax=Math.max(spectralMax,log);
+   flux+=Math.max(0,log-prev[b]);prev[b]=log;
+  }
+  onset[f]=flux;peak=Math.max(peak,flux);
+  if(f%1500===0)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ // Remove slow-varying floor and normalize by standard deviation.
+ let floor=0,mean=0;
+ for(let i=0;i<total;i++){floor+=.012*(onset[i]-floor);onset[i]=Math.max(0,onset[i]-floor);mean+=onset[i]}
+ mean/=Math.max(1,total);
+ let variance=0;for(let i=0;i<total;i++)variance+=(onset[i]-mean)**2;
+ const std=Math.sqrt(variance/Math.max(1,total))||1;
+ for(let i=0;i<total;i++)onset[i]/=std;
+ // Tempo prior centered at 120 BPM, as in Ellis.
+ const minLag=33,maxLag=100;
+ let bestLag=50,bestScore=-Infinity,second=0;
+ const scores=[];
+ const sampleStride=Math.max(1,Math.floor(total/15000));
+ for(let lag=minLag;lag<=maxLag;lag++){
+  let sum=0,norm=0;
+  for(let i=lag;i<total;i+=sampleStride){sum+=onset[i]*onset[i-lag];norm+=onset[i]*onset[i]}
+  const period=lag*frameSeconds;
+  const prior=Math.exp(-.5*(Math.log2(period/.5)/.9)**2);
+  const score=prior*sum/Math.max(1e-9,norm);
+  scores.push(score);
+  if(score>bestScore){second=bestScore;bestScore=score;bestLag=lag}
+ }
+ // Dynamic programming: optimize onset strength and locally stable beat spacing.
+ const period=bestLag*frameSeconds;
+ const dp=new Float32Array(total),back=new Int32Array(total);
+ back.fill(-1);
+ const alpha=6;
+ let terminal=0,terminalScore=-Infinity;
+ for(let t=0;t<total;t++){
+  let best=0,pred=-1;
+  const minStep=Math.max(1,Math.round(bestLag*.5));
+  const maxStep=Math.round(bestLag*2);
+  for(let step=minStep;step<=maxStep;step++){
+   const j=t-step;if(j<0)break;
+   const penalty=-alpha*Math.log(step/bestLag)**2;
+   const score=dp[j]+penalty;
+   if(score>best){best=score;pred=j}
+  }
+  dp[t]=onset[t]+best;back[t]=pred;
+  if(t>=total-bestLag*2&&dp[t]>terminalScore){terminalScore=dp[t];terminal=t}
+  if(t%20000===0)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ const beats=[];
+ let at=terminal;
+ while(at>=0){beats.push(at*frameSeconds);at=back[at]}
+ beats.reverse();
+ // A weak or silent track must not claim a precise beat grid.
+ const confidence=Math.max(0,Math.min(1,(bestScore-.09)*3));
+ // Optional accent-based meter guess; not claimed to be from the cited paper.
+ function meterScore(m){
+  if(beats.length<m*5)return 0;
+  const weights=new Float64Array(m),counts=new Uint32Array(m);
+  for(let i=0;i<beats.length;i++){
+   const center=Math.round(beats[i]/frameSeconds);
+   let v=0;for(let d=-2;d<=2;d++){const k=center+d;if(k>=0&&k<total)v=Math.max(v,onset[k])}
+   weights[i%m]+=v;counts[i%m]++;
+  }
+  for(let i=0;i<m;i++)weights[i]/=Math.max(1,counts[i]);
+  const avg=weights.reduce((a,b)=>a+b,0)/m;
+  return Math.max(...weights)/Math.max(.001,avg)-1;
+ }
+ const three=meterScore(3),four=meterScore(4);
+ const meter=Math.max(three,four)>.18&&Math.abs(three-four)>.09?(three>four?3:4):null;
+ return {bpm:60/period,period,anchor:beats[0]||0,beats,meter,confidence,spectralFrames,spectralMax,frameSeconds};
+}
+function showAnalysis(result){
+ $('bpmValue').textContent=result?result.bpm.toFixed(1):'—';
+ $('meterValue').textContent=result?(result.meter?result.meter+'/4（推定）':'未確定'):'—';
+ $('beatCount').textContent=result?result.beats.length:'—';
+ $('beatLabel').textContent=result?result.confidence<.22?'拍の信頼度低・一定速度':'Ellis方式 DP解析済み・スペクトル事前計算':'未解析';
+}
+function beatTimeAt(index){
+ if(demo)return index*.5;
+ if(!analysis||analysis.confidence<.22)return index*rhythmicPeriod();
+ const beats=analysis.beats;
+ if(!beats.length)return index*rhythmicPeriod();
+ const b=Math.floor(index/4),fraction=(index%4)/4;
+ if(b<0)return beats[0]+index*analysis.period/4;
+ if(b>=beats.length-1)return beats[beats.length-1]+(index-(beats.length-1)*4)*analysis.period/4;
+ return beats[b]+(beats[b+1]-beats[b])*fraction;
+}
+function indexAtTime(t){
+ if(demo)return Math.floor(t/.125);
+ if(!analysis||analysis.confidence<.22)return Math.floor(t/rhythmicPeriod());
+ const beats=analysis.beats;
+ if(!beats.length)return Math.floor(t/rhythmicPeriod());
+ if(t<beats[0])return Math.floor((t-beats[0])/(analysis.period/4));
+ let lo=0,hi=beats.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(beats[mid]<=t)lo=mid+1;else hi=mid}
+ const b=lo-1;
+ if(b>=beats.length-1)return (beats.length-1)*4+Math.floor((t-beats[b])/(analysis.period/4));
+ return b*4+Math.min(3,Math.floor((t-beats[b])/(beats[b+1]-beats[b])*4));
+}
+function updateBeatReadout(t){
+ const result=demo?{beats:[],period:.5}:analysis;
+ if(!result){$('beatPosition').textContent='—';$('nextBeat').textContent='—';return}
+ const beat=demo?Math.floor(t/.5):Math.floor(indexAtTime(t)/4);
+ const beatStart=demo?beat*.5:beatTimeAt(beat*4);
+ const next=demo?(beat+1)*.5:beatTimeAt((beat+1)*4);
+ $('beatPosition').textContent=`${Math.max(0,beat+1)}拍目 / ${beatStart.toFixed(2)}秒`;
+ $('nextBeat').textContent=Math.max(0,next-t).toFixed(2)+'秒後';
+}
+let externalClock=0,externalPlaying=false,externalReady=false,externalToken=0;
+const currentSpectrum=new Float32Array(BANDS);
+let motionRows=0,lastPosition=0,demoClock=0,initialized=false,frontGrowth=1,frontCapturedAt=0;
+const captureTimes=new Float64Array(ROWS);
+let capturedCount=0,nextCaptureIndex=0,clockPosition=0;
+function rhythmicPeriod(){
+ const beat=demo?.5:analysis?.period;
+ const confidence=demo?1:(analysis?.confidence||0);
+ return beat&&confidence>=.22?beat/4:historySeconds/(ROWS-1);
+}
+function captureTimeFor(index){
+ const beat=demo?.5:analysis?.period;
+ const anchor=demo?0:(analysis?.anchor||0);
+ if(!beat||(analysis&&!demo&&analysis.confidence<.22))return index*rhythmicPeriod();
+ return beatTimeAt(index);
+}
+
+function resetMotion(){
+ values.fill(0);currentSpectrum.fill(0);
+ motionRows=0;lastPosition=0;demoClock=0;initialized=false;frontGrowth=1;frontCapturedAt=0;capturedCount=0;nextCaptureIndex=0;clockPosition=0;captureTimes.fill(-1e6);dirty=true;
+}
+function readSpectrum(t){
+ if(!demo&&analyser&&!audio.paused)analyser.getByteFrequencyData(frequency);
+ for(let b=0;b<BANDS;b++){
+  let v=0;
+  if(demo){
+   const x=b/BANDS,pulse=Math.pow(Math.max(0,Math.cos(t*2*Math.PI*2)),6);
+   v=Math.max(0,Math.exp(-x*11)*(.24+pulse*.72)+Math.exp(-Math.pow((x-.3)/.15,2))*(.24+.2*Math.sin(t*3+x*17)));
+  }else if(frequency&&!audio.paused){
+   let sum=0;for(let k=lowBins[b];k<highBins[b];k++)sum+=frequency[k];
+   v=Math.pow(sum/Math.max(1,highBins[b]-lowBins[b])/255,1.45);
+  }
+  currentSpectrum[b]=Math.min(1,v);
+ }
+}
+function distanceAt(t){
+ const period=demo?.5:analysis?.period;
+ const anchor=demo?0:analysis?.anchor;
+ const confidence=demo?1:(analysis?.confidence||0);
+ const base=(ROWS-1)/historySeconds;
+ if(!period||confidence<.22)return base*t;
+ // Integral of sinusoidal speed modulation: continuous position and no frame accumulation.
+ const amplitude=.20*Math.min(1,confidence);
+ const omega=2*Math.PI/period;
+ return base*(t+amplitude/omega*(Math.sin(omega*(t-anchor))-Math.sin(-omega*anchor)));
+}
+function captureRow(t){
+ // Capture the finished height immediately; no growth animation.
+ values.copyWithin(BANDS,0,BANDS*(ROWS-1));
+ captureTimes.copyWithin(1,0,ROWS-1);
+ values.set(currentSpectrum,0);
+ captureTimes[0]=t;
+ capturedCount=Math.min(ROWS,capturedCount+1);
+ 
+ dirty=true;
+}
+function spectrumAtTime(t,output){
+ if(!analysis?.spectralFrames){output.fill(0);return}
+ const frame=Math.max(0,Math.min(Math.floor(t/analysis.frameSeconds),analysis.spectralFrames.length/BANDS-1));
+ const offset=frame*BANDS,frames=analysis.spectralFrames;
+ const scale=1/Math.max(1,analysis.spectralMax);
+ for(let b=0;b<BANDS;b++)output[b]=Math.min(1,Math.pow(frames[offset+b]*scale,1.25));
+}
+// Draw each of the 24 visible historical rows directly from the locked beat grid.
+// No missed captures after frame drops or seeks, and no live analyser reads.
+function updateMotion(t){
+ clockPosition=t;
+ const lastIndex=indexAtTime(t);
+ const firstIndex=Math.max(0,lastIndex-ROWS*4);
+ const scratch=currentSpectrum;
+ capturedCount=0;
+ for(let i=lastIndex;i>=firstIndex&&capturedCount<ROWS;i--){
+  const captureTime=captureTimeFor(i);
+  if(captureTime>t+1e-5||captureTime<t-historySeconds)continue;
+  if(demo){readSpectrum(captureTime);}
+  else spectrumAtTime(captureTime,scratch);
+  values.set(scratch,capturedCount*BANDS);
+  captureTimes[capturedCount]=captureTime;
+  capturedCount++;
+ }
+ for(let i=capturedCount;i<ROWS;i++)captureTimes[i]=-1e6;
+}
+function updateMesh(phase){
+ const spacing=DEPTH/(ROWS-1);
+ let idx=0;
+ for(let row=0;row<ROWS;row++){
+  // A complete row glides towards the back; its height stays constant.
+  // Place each historical row according to its capture time, keeping
+  // the floor stationary and retaining the chosen 2.0s / 0.8s window.
+  const age=clockPosition-captureTimes[row];
+  const visible=row<capturedCount&&age>=0&&age<=historySeconds;
+  // Beat-locked travel: each row follows the same continuous speed curve.
+  // Distance difference, not frame deltas, keeps motion smooth after dropped frames.
+  const base=(ROWS-1)/historySeconds;
+  const traveled=distanceAt(clockPosition)-distanceAt(captureTimes[row]);
+  const z=DEPTH/2-(traveled/(base*historySeconds))*DEPTH;
+  for(let band=0;band<BANDS;band++){
+   const value=values[row*BANDS+band],active=visible&&value>SILENCE,fullHeight=active?Math.max(BASE_H,value*12*amplitude):0;
+   const h=fullHeight;
+   dummy.position.set((band/(BANDS-1)-.5)*WIDTH,h/2,z);
+   dummy.scale.set(active?1:0,h,active?1:0);
+   dummy.updateMatrix();mesh.setMatrixAt(idx,dummy.matrix);
+   idx++;
+  }
+ }
+ mesh.instanceMatrix.needsUpdate=true;
+}
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min(.06,(now-last)/1000);last=now;
+ if(document.hidden)return;
+ const active=(externalReady&&externalPlaying)||demo||(!audio.paused&&!!analysis);
+ if(active){
+  if(demo)demoClock+=dt;
+  updateMotion(externalReady?externalClock:demo?demoClock:audio.currentTime);
+  if(Math.floor(now/250)!==Math.floor((now-dt*1000)/250))updateBeatReadout(externalReady?externalClock:demo?demoClock:audio.currentTime);
+ }
+ if(active||dirty){if(externalReady&&!active)updateMotion(externalClock);updateMesh(0);dirty=false}
+ orbit.update();renderer.render(scene,camera);
+}
+// The parent Music Player owns playback. The iframe never creates another audible source.
+if(new URLSearchParams(location.search).has('embed')){
+ document.body.classList.add('embed');setSpeed('slow');
+ window.addEventListener('message',async event=>{
+  if(event.origin!==location.origin)return;
+  const m=event.data;if(!m||m.kind!=='music-waterfall')return;
+  if(m.action==='load'){
+   const token=++externalToken;
+   externalReady=false;externalPlaying=false;analysis=null;resetMotion();
+   try{
+    const result=await analyzeFile(m.file);
+    if(token!==externalToken)return;
+    analysis=result;externalClock=0;externalReady=true;
+    parent.postMessage({kind:'music-waterfall',action:'analyzed',bpm:result.bpm,meter:result.meter,confidence:result.confidence},location.origin);
+   }catch(error){
+    if(token!==externalToken)return;
+    parent.postMessage({kind:'music-waterfall',action:'error',message:String(error.message||error)},location.origin);
+   }
+  }
+  if(m.action==='sync'){
+   externalClock=Math.max(0,m.time||0);externalPlaying=!!m.playing;
+   if(externalReady)dirty=true;
+  }
+  
+  if(m.action==='clear'){++externalToken;externalReady=false;externalPlaying=false;analysis=null;resetMotion()}
+ });
+ parent.postMessage({kind:'music-waterfall',action:'ready'},location.origin);
+}
+updateMesh(0);requestAnimationFrame(animate);
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);dirty=true;
+});
+addEventListener('visibilitychange',()=>{last=performance.now();acc=0;dirty=true});
+addEventListener('pagehide',()=>{audio.pause();if(objectUrl)URL.revokeObjectURL(objectUrl)});
+</script></body></html>
