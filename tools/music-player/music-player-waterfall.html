@@ -418,10 +418,14 @@ if(new URLSearchParams(location.search).has('embed')){
  parent.postMessage({kind:'music-waterfall',action:'ready'},location.origin);
 }
 updateMesh(0);requestAnimationFrame(animate);
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);dirty=true;
-});
+function resizeStage(){
+ const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ renderer.setSize(w,h,false);dirty=true;
+}
+addEventListener('resize',resizeStage);
+new ResizeObserver(resizeStage).observe(stage);
+resizeStage();
 addEventListener('visibilitychange',()=>{last=performance.now();acc=0;dirty=true});
 addEventListener('pagehide',()=>{audio.pause();if(objectUrl)URL.revokeObjectURL(objectUrl)});
 </script></body></html>
