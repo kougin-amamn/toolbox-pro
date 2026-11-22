@@ -51,12 +51,12 @@ resource: "index-data.json"
 1行1ツールの JSON(JS に埋め込まない)。新しいツールは自分の分類の並びに1行足す。
 
 ```json
-{"cat": "定番ツール", "slug": "calculator", "title": "電卓", "en": "Calculator", "desc": "一言説明"}
+{"cat": "健康", "slug": "heart-rate", "title": "心拍数計", "en": "Heart Rate", "desc": "一言説明"}
 ```
 
 - `en` は英名(ld+json の `alternateName` の1番目と同じ)。`tags` は任意(無ければ書かない)。`href` / `icon` は省くと `tools/<slug>/<slug>.html` と `tools/<slug>/app-icon-<slug>.svg`。
 - タグ: `要 カメラ` / `要 マイク` / `要 位置情報` / `要 センサー` / `要 https` / `要 外部通信`、ほかに短い注意書き。**「オフライン可」は付けない**(オフラインは目標にしない)。
-- 分類(この順): 定番ツール / センサー・カメラ活用 / QR・共有 / メディア / 情報・言語・テキスト / デザイン / 診断・開発
+- 分類: 今は メディア / 読む / 健康(`index-data.json` に出てきた順に並ぶ)。新しい分類は、ツールを足す時に決める。
 - 一覧ページは分類ごとに出てきた順に並べ、カードに名称・英名・説明・タグを出す(カードは `data-log` に名称)。描画の作りは変えない。
 
 ## head と SEO

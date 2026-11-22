@@ -14,7 +14,7 @@ status: stable
 
 | 対象 | 形 | 例 |
 | --- | --- | --- |
-| ファイル・フォルダ | 小文字のケバブケース。ツールの部品は `<slug>-<役割>` | `file-transfer-core.js`, `image-classifier-labels.json` |
+| ファイル・フォルダ | 小文字のケバブケース。ツールの部品は `<slug>-<役割>` | `dj-decks-core.js`, `music-player-audio-analysis.js` |
 | 関数 | 小文字始まりのキャメルケース。**動詞から始める** | `startCamera`, `loadModel`, `renderPlaylist` |
 | 値を取り出すだけの関数 | `名詞 + Of`(何の何かが読める形) | `nameOf(el)`, `iconOf(tool)`, `posOf(id)` |
 | 真偽を返す関数・真偽の変数 | `is` / `has` / `can` で始める | `isReady`, `hasCamera`, `canShare` |

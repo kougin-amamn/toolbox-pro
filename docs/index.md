@@ -26,9 +26,6 @@ okf_version: "0.2"
 ## 設計書
 
 * [設計書の一覧](./design/index.md) - アプリと共通部品の設計書(作る前に書く)と、その型
-* [音楽プレイヤー 仕様](./MUSIC_PLAYER_SPEC.md) - 音楽プレイヤー(tools/music-player)の目的・範囲・受け入れ条件・現行実装の状態
-* [音楽プレイヤー UI 仕様](./MUSIC_PLAYER_UI.md) - 音楽プレイヤーの画面・操作・ビジュアライザー・アイコンの決まり
-* [音楽プレイヤー 実装計画](./MUSIC_PLAYER_IMPLEMENTATION_PLAN.md) - 音楽プレイヤーのマイルストーン・技術選定・再計画
 
 ## 点検
 

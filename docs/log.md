@@ -6,6 +6,8 @@
 
 ## 2026-11-22
 
+- 音楽プレイヤーの3つの文書(仕様・UI 仕様・実装計画)を [design/music-player.md](./design/music-player.md) 1つにまとめた。今の状態だけを書き、経緯はこの履歴と git に任せる。使われていないファイル・関数・CSS を消した。
+- smartools から写した文書のうち、Toolbox Pro に無い試験(ファイル転送・3Dランチャーなど)の説明と、smartools のツールを使った例を直した。
 - 音楽プレイヤーの、点検で見つけた残りの不具合を直した。イコライザの帯域の形と音量の下げ方、シャッフルで曲を押すと順番に戻る事、MPEG-2 の MP3 の解析、壊れていた試験([music-player-review.md](./music-player-review.md) の 6 章)。
 - 音楽プレイヤーの、保存した曲が次に開いた時に出ない不具合を直した。保存していない曲は起動時に消さず「再選択待ち」にし、ファイルを選び直すと元の曲に戻す([music-player-review.md](./music-player-review.md) の 6 章)。
 - 音楽プレイヤーを点検した([music-player-review.md](./music-player-review.md))。保存した曲が次に開いた時に出ない不具合(A-1)と、それを直すと保存していない曲の情報が消える不具合(A-2)は、同時に直す。
