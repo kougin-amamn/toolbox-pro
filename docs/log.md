@@ -6,7 +6,7 @@
 
 ## 2026-11-22
 
-- smartools の文書から、Toolbox Pro でも使える物を移した。3D の設計の項目([design-3d.md](./design-3d.md))、この決定の履歴、許可のボタンの名前の決まり([ui.md](./ui.md))。smartools 固有のサービス・デザインのコンセプト(Material 3 Expressive など)と、smartools のツールの設計書は移さない。
+- smartools の文書から、Toolbox Pro でも使える物を移した。3D の設計の項目([design-3d.md](./design-3d.md)。一覧からリンクだけあって、ファイルが無かった)、この決定の履歴、許可のボタンの名前の決まり([ui.md](./ui.md))。smartools 固有のサービス・デザインのコンセプト(Material 3 Expressive など)と、smartools のツールの設計書は移さない。
 
 ## 2026-11-21
 
