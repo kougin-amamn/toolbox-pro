@@ -467,16 +467,3 @@ body.view-now #now>.art-toolbar #visualizerPalette:focus-visible{outline:2px sol
 #urlAddForm label{display:block;font-size:13px;color:var(--secondary)}
 #urlAddForm .line{gap:8px;flex-wrap:wrap}
 #urlAddForm input{flex:1 1 210px;min-width:0;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text)}
-
-/* Optional 3D waterfall: the existing 2D modes and artwork are unchanged. */
-body.view-now #now .visualizer #visualizerCanvas[hidden]{display:none!important}
-body.view-now #now .visualizer #waterfallFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#090d16}
-body.view-now #now .visualizer #waterfallFrame[hidden]{display:none!important}
-body.view-now #now .visualizer .waterfall-status{position:absolute;bottom:8px;left:12px;right:12px;text-align:center;font-size:11px;color:#cbd5e1;pointer-events:none;text-shadow:0 1px 4px #000}
-body.view-now #now .visualizer .waterfall-status[hidden]{display:none!important}
-
-/* Keep the visualizer surface and 2D canvas transparent over the player background. */
-body.view-now #now .visualizer{background:transparent!important}
-body.view-now #now .visualizer canvas,body.view-now #now .visualizer #waterfallFrame{background:transparent!important}
-body.view-now #now .visualizer #waterfallFrame{display:block}
-body.view-now #now .visualizer #waterfallFrame[hidden]{display:none!important}
