@@ -474,3 +474,9 @@ body.view-now #now .visualizer #waterfallFrame{position:absolute;inset:0;width:1
 body.view-now #now .visualizer #waterfallFrame[hidden]{display:none!important}
 body.view-now #now .visualizer .waterfall-status{position:absolute;bottom:8px;left:12px;right:12px;text-align:center;font-size:11px;color:#cbd5e1;pointer-events:none;text-shadow:0 1px 4px #000}
 body.view-now #now .visualizer .waterfall-status[hidden]{display:none!important}
+
+/* Keep the visualizer surface and 2D canvas transparent over the player background. */
+body.view-now #now .visualizer{background:transparent!important}
+body.view-now #now .visualizer canvas,body.view-now #now .visualizer #waterfallFrame{background:transparent!important}
+body.view-now #now .visualizer #waterfallFrame{display:block}
+body.view-now #now .visualizer #waterfallFrame[hidden]{display:none!important}
