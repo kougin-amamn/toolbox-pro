@@ -448,6 +448,59 @@ function makeWav(frequency, seconds = 2) {
       symmetric.mismatched > 0
     )
       problems.push('上下対称バー: ' + JSON.stringify(symmetric));
+    // R-17 ミラー折れ線・上下対称折れ線: 折れ線形式の次に、この順で並ぶ
+    const lines = await p3.evaluate(async () => {
+      const toggle = document.getElementById('visualizerToggle');
+      const canvas = document.getElementById('visualizerCanvas');
+      const ctx = canvas.getContext('2d');
+      const name = () => toggle.getAttribute('aria-label').replace(/^表示：|。タップで次へ$/g, '');
+      const pixels = async () => {
+        await new Promise((r) => setTimeout(r, 500));
+        const { width, height } = canvas;
+        const data = ctx.getImageData(0, 0, width, height).data;
+        return { width, height, alpha: (x, y) => data[(y * width + x) * 4 + 3] };
+      };
+      const labels = [];
+      toggle.click();
+      labels.push(name());
+      toggle.click();
+      labels.push(name());
+      // ミラー折れ線: 6割の線の上に濃い線、下に 60% 以下の映り込み
+      let { width, height, alpha } = await pixels();
+      const line = Math.round(height * 0.6);
+      let above = 0,
+        below = 0;
+      for (let x = 0; x < width; x++) {
+        for (let y = 0; y < line - 3; y++) above = Math.max(above, alpha(x, y));
+        for (let y = line + 3; y < height; y++) below = Math.max(below, alpha(x, y));
+      }
+      toggle.click();
+      labels.push(name());
+      // 上下対称折れ線: 列ごとに、中央から上の線と下の線までの距離が同じ
+      ({ width, height, alpha } = await pixels());
+      const middle = Math.round(height / 2);
+      let measured = 0,
+        mismatched = 0;
+      for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 60))) {
+        let top = -1,
+          bottom = -1;
+        for (let y = 0; y < middle - 2 && top < 0; y++) if (alpha(x, y) > 150) top = y;
+        for (let y = height - 1; y > middle + 2 && bottom < 0; y--)
+          if (alpha(x, y) > 150) bottom = y;
+        if (top < 0 && bottom < 0) continue;
+        // 中央のすぐそば(線の太さの内)では上下の線が重なるので、測らない
+        if ((top < 0 || top > middle - 8) && (bottom < 0 || bottom < middle + 8)) continue;
+        measured++;
+        if (top < 0 || bottom < 0 || Math.abs(middle - top - (bottom - middle)) > 4) mismatched++;
+      }
+      return { labels, above, below, measured, mismatched };
+    });
+    if (lines.labels.join() !== '折れ線形式,ミラー折れ線,上下対称折れ線')
+      problems.push('折れ線の並び: ' + lines.labels.join());
+    if (lines.above < 200 || lines.below < 1 || lines.below > 0.6 * 255 + 2)
+      problems.push('ミラー折れ線: ' + JSON.stringify(lines));
+    if (lines.measured < 1 || lines.mismatched > 0)
+      problems.push('上下対称折れ線: ' + JSON.stringify(lines));
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();
