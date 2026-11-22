@@ -16,6 +16,7 @@ function syncVisibility(){
 function load(track){
  const file=track?.file||null;
  if(loaded===file)return;
+ if(!active){loaded=null;pending=null;return}
  loaded=file;pending=file;
  document.getElementById('waterfallStatus').textContent=file?'解析中…':'ローカル音源のみ対応';
  if(!file){send('clear');return}
