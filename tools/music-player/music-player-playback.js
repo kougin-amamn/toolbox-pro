@@ -1,36 +1,4 @@
 const localAudio=audio,remoteAudio=new Audio();
-// Android/Chrome lock-screen and notification media controls.
-function updateMediaSession(){
- if(!('mediaSession' in navigator))return;
- try{
-  navigator.mediaSession.playbackState=!current?'none':audio.paused?'paused':'playing';
-  if(!current){navigator.mediaSession.metadata=null;return}
-  const cover=artUrls.get(current.id);
-  navigator.mediaSession.metadata=new MediaMetadata({
-   title:current.name||current.filename||'不明な曲',
-   artist:current.artist||'',
-   album:current.album||'',
-   artwork:cover?[{src:cover}]:[]
-  });
-  if(Number.isFinite(audio.duration)&&audio.duration>0&&navigator.mediaSession.setPositionState){
-   navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate||1,position:Math.min(audio.currentTime,audio.duration)});
-  }
- }catch(e){console.warn('Media Session metadata unavailable',e)}
-}
-if('mediaSession' in navigator){
- const actions={
-  play:()=>{audio.play().catch(()=>{})},
-  pause:()=>audio.pause(),
-  previoustrack:()=>$('prev').click(),
-  nexttrack:()=>next(true),
-  seekto:details=>{if(Number.isFinite(audio.duration)&&Number.isFinite(details.seekTime))audio.currentTime=Math.max(0,Math.min(audio.duration,details.seekTime))},
-  seekbackward:details=>{audio.currentTime=Math.max(0,audio.currentTime-(details.seekOffset||10))},
-  seekforward:details=>{if(Number.isFinite(audio.duration))audio.currentTime=Math.min(audio.duration,audio.currentTime+(details.seekOffset||10))}
- };
- for(const [action,handler] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(action,handler)}catch(e){}}
-}
-
-
 async function enrichRemote(t){if(!t?.url||t.file||t.remoteChecked)return;t.remoteChecked=true;t.remoteAnalysisStatus='loading';render();try{const response=await fetch(t.url,{mode:'cors'});if(!response.ok)throw Error('HTTP '+response.status);const length=Number(response.headers.get('content-length')||0);if(length>25*1024*1024)throw Error('size');const blob=await response.blob();if(blob.size>25*1024*1024)throw Error('size');t.remoteAnalysisStatus='ready';t.file=new File([blob],t.filename||'remote.mp3',{type:blob.type||'audio/mpeg'});readTags(t);readArt(t);analyzeAudio(t);if(current===t){const position=audio.currentTime,playing=!audio.paused;load(t,playing,false);if(Number.isFinite(position)&&position>0)audio.addEventListener('loadedmetadata',()=>{audio.currentTime=position},{once:true})}}catch(e){t.remoteAnalysisStatus='unavailable';t.remoteAnalysisError=e?.message||String(e);render();console.info('Remote metadata/visualizer unavailable; direct playback retained',e)}}
 async function saveRemoteAudio(t){if(!t?.url)throw Error('URLがありません');const response=await fetch(t.url,{mode:'cors'});if(!response.ok)throw Error('HTTP '+response.status);const size=Number(response.headers.get('content-length')||0);if(size>150*1024*1024)throw Error('音源が150MBを超えています');const blob=await response.blob();if(blob.size>150*1024*1024)throw Error('音源が150MBを超えています');const file=new File([blob],t.filename||'remote.mp3',{type:blob.type||'audio/mpeg'});await MusicStore.saveAudio({...t,file});t.file=file;t.remoteChecked=true;t.remoteAnalysisStatus='ready';savedAudioIds.add(t.id);readTags(t);readArt(t);analyzeAudio(t);render();return t}
 function load(t,autoplay=true,recordHistory=true){if(!t)return false;if(!t.file&&!t.url){msg('音源にアクセスできません。ファイルを再選択してください。');$('files').click();return false;}if(current&&current!==t&&recordHistory)history.unshift(current);audio.pause();audio=t.url&&!t.file?remoteAudio:localAudio;bindAudioEvents(audio);audio.volume=Number($('volume').value);current=t;editingTags=false;$('trackInfo').hidden=true;$('tagForm').hidden=true;$('trackInfoFields').hidden=false;readArt(t);analyzeAudio(t);if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=t.file?URL.createObjectURL(t.file):null;if(t.url&&!t.file)audio.removeAttribute('crossorigin');audio.src=objectUrl||t.url;audio.load();render();updateMediaSession();if(autoplay){if(!t.url||t.file){initEq();audioContext?.resume().catch(()=>{})}audio.play().catch(e=>{if(e.name!=='AbortError')msg('再生を開始できません：'+(e.name==='NotAllowedError'?'再生操作がブラウザに制限されました':e.name==='NotSupportedError'?'音声形式がサポートされていません':e.message||e.name))});}return true;}
