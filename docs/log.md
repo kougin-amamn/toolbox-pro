@@ -6,6 +6,7 @@
 
 ## 2026-11-22
 
+- 音楽プレイヤーで同じファイルかを、ファイル全体の SHA-256 で決めるようにした。何百曲を一度に追加する使い方は対象外とし、確実さを取った([design/music-player.md](./design/music-player.md))。
 - 音楽プレイヤーにミュートを足した。音量のポップアップの中に置き、次に開いた時は覚えない([design/music-player.md](./design/music-player.md))。
 - 音楽プレイヤーの3つの文書(仕様・UI 仕様・実装計画)を [design/music-player.md](./design/music-player.md) 1つにまとめた。今の状態だけを書き、経緯はこの履歴と git に任せる。使われていないファイル・関数・CSS を消した。
 - smartools から写した文書のうち、Toolbox Pro に無い試験(ファイル転送・3Dランチャーなど)の説明と、smartools のツールを使った例を直した。

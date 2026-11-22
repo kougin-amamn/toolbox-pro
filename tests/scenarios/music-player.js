@@ -42,12 +42,24 @@ function makeWav(frequency) {
   fs.writeFileSync(unsavedFile, makeWav(550));
   fs.writeFileSync(otherFile, makeWav(660));
   fs.writeFileSync(path.join(dir, 'fourth.wav'), makeWav(770));
+  // 中身が同じで、名前と更新日時が違うコピー(ハッシュ値で同じファイルと分かる)
+  const renamedUnsaved = path.join(dir, 'renamed-copy.wav');
+  const renamedSaved = path.join(dir, 'saved-copy.wav');
+  fs.copyFileSync(unsavedFile, renamedUnsaved);
+  fs.copyFileSync(savedFile, renamedSaved);
+  fs.utimesSync(renamedUnsaved, new Date('2020-01-01'), new Date('2020-01-01'));
+  fs.utimesSync(renamedSaved, new Date('2020-01-01'), new Date('2020-01-01'));
 
   const problems = [];
   const site = await launch();
   try {
     const { page, logs } = await site.open('tools/music-player/music-player.html', { wait: 600 });
-    page.on('dialog', (d) => d.accept());
+    const dialogs = [];
+    let answer = true;
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      return answer ? d.accept() : d.dismiss();
+    });
     const names = () => page.evaluate(() => tracks.map((t) => t.name).sort());
     const stored = () =>
       page.evaluate(() => MusicStore.list().then((l) => l.map((t) => t.name).sort()));
@@ -95,6 +107,34 @@ function makeWav(frequency) {
       problems.push('A-1 ミニプレイヤーで再生中の画面が開かない');
     await page.evaluate(() => view('library'));
 
+    // 曲情報にハッシュ値(SHA-256)が入る
+    const hashes = await page.evaluate(() => MusicStore.list().then((l) => l.map((t) => t.hash)));
+    if (hashes.length !== 2 || !hashes.every((h) => /^[0-9a-f]{64}$/.test(h)))
+      problems.push('ハッシュ値が保存されていない: ' + hashes.join());
+
+    // 中身の違うファイルを選ぶと、ハッシュ値が違うと確かめる。断ると割り当てない
+    const choose = async (file) => {
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser', { timeout: 3000 }),
+        page.evaluate(() =>
+          document
+            .querySelector('[data-action="playtrack"][aria-label$="のファイルを選び直す"]')
+            .click(),
+        ),
+      ]);
+      await chooser.setFiles(file);
+      await page.waitForTimeout(600);
+    };
+    answer = false;
+    dialogs.length = 0;
+    await choose(otherFile);
+    answer = true;
+    const refused = await page.evaluate(
+      () => !!tracks.find((t) => t.name === 'unsaved-song')?.file,
+    );
+    if (!dialogs.some((m) => m.includes('ハッシュ値が一致しません')) || refused)
+      problems.push('中身の違うファイルの確認: ' + JSON.stringify({ dialogs, refused }));
+
     // 再選択待ちの曲を押すとファイルを選ぶ画面が開き、同じファイルを選ぶと元の曲に戻る(重複しない)
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser', { timeout: 3000 }),
@@ -116,14 +156,22 @@ function makeWav(frequency) {
     if (relinked.current !== 'unsaved-song')
       problems.push('再選択した曲が選ばれていない: ' + relinked.current);
 
-    // 「＋ 追加」で同じファイルを選んでも、再選択待ちの曲に戻す(重複しない)
+    // 「＋ 追加」で、名前と更新日時の違うコピーを選んでも、中身で同じと分かる(確認を出さない)。
+    // 再選択待ちの曲のコピーは元の曲に戻し、保存した曲のコピーは重複としてスキップする
     await page.reload();
     await page.waitForTimeout(1200);
-    await page.setInputFiles('#files', [unsavedFile, otherFile]);
-    await page.waitForTimeout(600);
+    dialogs.length = 0;
+    await page.setInputFiles('#files', [renamedUnsaved, renamedSaved, otherFile]);
+    await page.waitForTimeout(800);
     const added = await names();
     if (added.join() !== 'other-song,saved-song,unsaved-song')
-      problems.push('追加で重複した: ' + added.join());
+      problems.push('コピーの追加で重複した: ' + added.join());
+    const relinkedCopy = await page.evaluate(
+      () => tracks.find((t) => t.name === 'unsaved-song')?.filename,
+    );
+    if (relinkedCopy !== 'renamed-copy.wav')
+      problems.push('コピーが元の曲に戻らない: ' + relinkedCopy);
+    if (dialogs.length) problems.push('同じ中身なのに確認が出た: ' + dialogs.join());
 
     // B-4: 曲を消すと、プレイリストからも消える
     await page.evaluate(() =>
