@@ -6,6 +6,7 @@
 
 | 文書 | いつ読むか |
 | --- | --- |
+| [CONCEPT.md](./CONCEPT.md) | いちばん上の考え方(Pro の定義・設計原則・品質ゲート)。ほかの文書と食い違ったらこちらを優先 |
 | [site.md](./site.md) | フォルダ・読み込み順・一覧(index-data.json)・ランチャー・公開の仕組みを知りたい時 |
 | [common.md](./common.md) | 共通部品(ToolKit・site.js がすること)を使う・直す時 |
 | [ui.md](./ui.md) | 配色・ヘッダ・設定シート・ボタン・アイコンを作る時 |
@@ -16,6 +17,7 @@
 | [design/](./design/README.md) | 設計書(作る前に書く)と、その型 |
 | [design-3d.md](./design-3d.md) | 3D の画面の設計で決める項目(見た目・操作・性能・壊れにくさ・試験) |
 | [glossary.md](./glossary.md) | 文書で使う言葉 |
+| [log.md](./log.md) | サイト全体の決定の履歴(なぜそうなったか) |
 | [../tests/README.md](../tests/README.md) | 試験の動かし方 |
 
 ## 作業の進め方
