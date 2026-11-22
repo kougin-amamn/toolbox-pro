@@ -119,6 +119,8 @@ const cube = new THREE.BoxGeometry(0.52, 1, 0.52);
 const material = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.38, metalness: 0.13});
 const mesh = new THREE.InstancedMesh(cube, material, BANDS * ROWS);
 mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+// 最初の描画で覚えられる柱全体の大きさで、柱が丸ごと「見えない」と判定されないように(2026-11-22。音楽プレイヤーの実機で柱が出なかった原因)
+mesh.frustumCulled = false;
 scene.add(mesh);
 
 // 音が無い所でも見える、動かない土台
@@ -424,7 +426,7 @@ function updateMesh() {
   for (let row = 0; row < ROWS; row++) {
     const age = clock - times[row];
     const visible = age >= 0 && age <= historySeconds;
-    const z = DEPTH / 2 - ((distanceAt(clock) - distanceAt(times[row])) / (base * historySeconds)) * DEPTH;
+    const z = visible ? DEPTH / 2 - ((distanceAt(clock) - distanceAt(times[row])) / (base * historySeconds)) * DEPTH : DEPTH / 2; // 見えない行を遠くへ飛ばさない
     for (let band = 0; band < BANDS; band++) {
       const value = values[row * BANDS + band], active = visible && value > SILENCE;
       const h = active ? Math.max(BASE_H, value * MAX_H) : 0;

@@ -175,7 +175,9 @@
     };
     mesh = new THREE.InstancedMesh(cube, material, BANDS * ROWS);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false; // 柱の高さは毎回変わるので、最初の形で「見えない」と判定させない
+    // three.js は、まとめた柱全体の大きさ(boundingSphere)を最初の描画で一度だけ計算して覚え、視界の外なら描かない。
+    // 柱の高さと位置は毎回変わるので、この判定をさせない(2026-11-22。実機で柱がまったく出なかった原因)
+    mesh.frustumCulled = false;
     scene.add(mesh);
 
     // 音が無い所でも見える、動かない土台
@@ -336,7 +338,8 @@
     for (let row = 0; row < ROWS; row++) {
       const age = lastTime - times[row];
       const visible = age >= 0 && age <= HISTORY;
-      const z = DEPTH / 2 - (age / HISTORY) * DEPTH;
+      // 見えない行は、遠くへ飛ばさず手前に置く(まだ行が無い時の age は約100万秒で、z が約900万になっていた)
+      const z = visible ? DEPTH / 2 - (age / HISTORY) * DEPTH : DEPTH / 2;
       for (let band = 0; band < BANDS; band++) {
         const value = values[row * BANDS + band],
           active = visible && value > SILENCE;

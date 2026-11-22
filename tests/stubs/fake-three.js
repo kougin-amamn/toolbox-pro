@@ -80,7 +80,13 @@ export class Object3D {
     this.scale = new Vec();
     this.matrix = {};
   }
-  updateMatrix() {}
+  updateMatrix() {
+    window.__farthestBar = Math.max(
+      window.__farthestBar || 0,
+      Math.abs(this.position.x),
+      Math.abs(this.position.z),
+    );
+  }
 }
 export class GridHelper {
   constructor() {

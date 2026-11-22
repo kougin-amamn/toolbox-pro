@@ -367,6 +367,9 @@ function makeWav(frequency, seconds = 2) {
       chosen.camera
     )
       problems.push('3D の切り替え: ' + JSON.stringify(chosen));
+    // 柱をまとめた物は、最初の描画の位置で大きさを覚えられる。まだ行が無い時も、柱を遠くへ置かない(実機で柱が出なかった原因)
+    const farthest = await p3.evaluate(() => window.__farthestBar);
+    if (!(farthest <= 12)) problems.push('3D: 柱を遠くに置いた: ' + farthest);
     const idle0 = await p3.evaluate(() => window.__threeRenders);
     await p3.waitForTimeout(500);
     const idle = (await p3.evaluate(() => window.__threeRenders)) - idle0;
