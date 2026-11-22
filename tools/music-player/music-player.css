@@ -1,5 +1,5 @@
 
-:root{color-scheme:dark;font:15px/1.5 system-ui,-apple-system,sans-serif;background:#111;color:#f5f5f5}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.3;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:3px}.app{max-width:820px;margin:auto;min-height:100dvh;padding:18px 16px 140px}header,.line,.song,.actions,.tabs,.mini,.controls{display:flex;align-items:center;gap:12px}header,.line{justify-content:space-between}header{margin-bottom:22px}h1{font-size:22px;margin:0;letter-spacing:-.6px}h2{font-size:19px;margin:12px 0}.muted{color:#aaa}.small{font-size:12px}.tabs{overflow:auto;padding-bottom:8px;border-bottom:1px solid #333;gap:4px}.tabs button{white-space:nowrap;padding:10px 12px;border:0;background:none;color:#aaa;border-bottom:2px solid transparent}.tabs button[aria-selected=true]{color:#fff;border-color:#fff;font-weight:700}.icon{width:22px;height:22px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}.btn{background:#242424;color:#fff;border:1px solid #414141;border-radius:12px;padding:9px 12px;min-height:44px}.btn.primary{background:#f5f5f5;color:#111;border-color:#f5f5f5}.btn.ghost{border:0;background:none}.btn.square{min-width:44px;padding:9px}.song{padding:11px 0;border-bottom:1px solid #292929}.song .meta{flex:1;min-width:0}.song strong,.song .muted{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.art{width:48px;height:48px;flex-shrink:0;border-radius:9px;background:linear-gradient(145deg,#666,#252525);display:grid;place-items:center}.art.large{width:min(65vw,280px);height:min(65vw,280px);margin:22px auto}.actions{gap:3px}.panel{background:#1d1d1d;border-radius:16px;padding:14px;margin:16px 0}.panel h2{margin-top:0}.controls{justify-content:center;margin:22px 0}.controls .btn{border-radius:50%;width:48px;height:48px;display:grid;place-items:center;padding:0}.controls .primary{width:60px;height:60px}input[type=range]{width:100%;accent-color:#fff}.mini{position:fixed;bottom:0;left:0;right:0;background:#202020;border-top:1px solid #444;padding:12px max(16px,calc((100vw - 790px)/2));z-index:3}.mini .meta{flex:1;min-width:0}.mini strong,.mini small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini progress{position:absolute;top:0;left:0;width:100%;height:3px;appearance:none}.mini progress::-webkit-progress-bar{background:#444}.mini progress::-webkit-progress-value{background:#fff}.empty{text-align:center;padding:50px 12px;color:#aaa}.hidden{display:none!important}.subtabs{display:flex;gap:8px;margin:16px 0}.subtabs .active{background:#fff;color:#111}.queue-controls{display:flex;gap:4px}.tag{font-size:11px;border:1px solid #666;border-radius:6px;padding:2px 6px}.notice{background:#292929;padding:10px;border-radius:8px;margin:12px 0}.search{width:100%;background:#242424;color:#fff;border:1px solid #444;padding:12px;border-radius:12px;margin:12px 0}.top-actions{display:flex;gap:8px;flex-wrap:wrap}#nowTitle{text-align:center;font-size:24px;margin:4px 0}#nowArtist{text-align:center;margin:0}.time{display:flex;justify-content:space-between;color:#aaa;font-size:12px}@media(min-width:700px){.app{padding:28px 30px 140px}.tabs{gap:14px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+:root{color-scheme:dark;font:15px/1.5 system-ui,-apple-system,sans-serif;background:#111;color:#f5f5f5}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.3;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:3px}.app{max-width:820px;margin:auto;min-height:100dvh;padding:18px 16px 140px}header,.line,.song,.actions,.tabs,.mini,.controls{display:flex;align-items:center;gap:12px}header,.line{justify-content:space-between}header{margin-bottom:22px}h1{font-size:22px;margin:0;letter-spacing:-.6px}h2{font-size:19px;margin:12px 0}.muted{color:#aaa}.small{font-size:12px}.tabs{overflow:auto;padding-bottom:8px;border-bottom:1px solid #333;gap:4px}.tabs button{white-space:nowrap;padding:10px 12px;border:0;background:none;color:#aaa;border-bottom:2px solid transparent}.tabs button[aria-selected=true]{color:#fff;border-color:#fff;font-weight:700}.icon{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.btn{background:#242424;color:#fff;border:1px solid #414141;border-radius:12px;padding:9px 12px;min-height:44px}.btn.primary{background:#f5f5f5;color:#111;border-color:#f5f5f5}.btn.ghost{border:0;background:none}.btn.square{min-width:44px;padding:9px}.song{padding:11px 0;border-bottom:1px solid #292929}.song .meta{flex:1;min-width:0}.song strong,.song .muted{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.art{width:48px;height:48px;flex-shrink:0;border-radius:9px;background:linear-gradient(145deg,#666,#252525);display:grid;place-items:center}.art.large{width:min(65vw,280px);height:min(65vw,280px);margin:22px auto}.actions{gap:3px}.panel{background:#1d1d1d;border-radius:16px;padding:14px;margin:16px 0}.panel h2{margin-top:0}.controls{justify-content:center;margin:22px 0}.controls .btn{border-radius:50%;width:48px;height:48px;display:grid;place-items:center;padding:0}.controls .primary{width:60px;height:60px}input[type=range]{width:100%;accent-color:#fff}.mini{position:fixed;bottom:0;left:0;right:0;background:#202020;border-top:1px solid #444;padding:12px max(16px,calc((100vw - 790px)/2));z-index:3}.mini .meta{flex:1;min-width:0}.mini strong,.mini small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini progress{position:absolute;top:0;left:0;width:100%;height:3px;appearance:none}.mini progress::-webkit-progress-bar{background:#444}.mini progress::-webkit-progress-value{background:#fff}.empty{text-align:center;padding:50px 12px;color:#aaa}.hidden{display:none!important}.subtabs{display:flex;gap:8px;margin:16px 0}.subtabs .active{background:#fff;color:#111}.queue-controls{display:flex;gap:4px}.tag{font-size:11px;border:1px solid #666;border-radius:6px;padding:2px 6px}.notice{background:#292929;padding:10px;border-radius:8px;margin:12px 0}.search{width:100%;background:#242424;color:#fff;border:1px solid #444;padding:12px;border-radius:12px;margin:12px 0}.top-actions{display:flex;gap:8px;flex-wrap:wrap}#nowTitle{text-align:center;font-size:24px;margin:4px 0}#nowArtist{text-align:center;margin:0}.time{display:flex;justify-content:space-between;color:#aaa;font-size:12px}@media(min-width:700px){.app{padding:28px 30px 140px}.tabs{gap:14px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
  .art{overflow:hidden}.art img{width:100%;height:100%;object-fit:cover;display:block}.eq-bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin:14px 0}.eq-band{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.eq-band label{font-size:11px;color:#aaa}.eq-band input{width:100%;min-width:0}.eq-band output{font-size:11px;font-variant-numeric:tabular-nums}@media(max-width:380px){.eq-bands{gap:3px}} .eq-presets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.eq-presets button{font-size:12px}.eq-bands{gap:3px;overflow-x:auto;padding-bottom:8px}.eq-band{min-width:25px}.eq-band label{font-size:10px}#eqGraph{width:100%;height:auto;display:block;margin:14px 0}.eq-light{background:#fafafa;color:#111;border-radius:16px;padding:12px}.eq-light .panel{background:#eee}.eq-light .btn{color:#111;background:#ddd;border-color:#bbb}.eq-light .eq-band label{color:#555}
 /* Mobile-first player: artwork and transport take visual priority. */
 #now{min-height:calc(100dvh - 245px);display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding-bottom:20px}
@@ -9,20 +9,20 @@
 #nowArtist{font-size:clamp(15px,4vw,19px);color:#bdbdbd;margin:0 0 12px}
 #now .controls{width:100%;justify-content:space-between;gap:4px;margin:12px 0 0}
 #now .controls .btn{background:transparent;border:0;width:56px;height:56px;min-width:44px;color:#f6f6f6}
-#now .controls .btn .icon{width:32px;height:32px;stroke-width:2.6}
+#now .controls .btn .icon{width:32px;height:32px;}
 #now .controls .primary{width:76px;height:76px;background:transparent;color:#fff}
-#now .controls .primary .icon{width:54px;height:54px;stroke-width:2.8}
+#now .controls .primary .icon{width:54px;height:54px;}
 #now .controls #shuffle,#now .controls #repeat{font-size:28px;font-weight:700;color:#ccc}
 #now .controls #repeat{font-size:21px}
 #now .time{font-size:14px;color:#ddd}
 #now #seek{height:32px;margin:0;accent-color:#fff;cursor:pointer}
 #now .line:has([data-view="equalizer"]){justify-content:flex-end}
 #now [data-view="equalizer"]{display:flex;align-items:center;gap:9px;font-size:14px;min-height:48px;font-weight:600}
-#now [data-view="equalizer"] .icon{width:27px;height:27px;stroke-width:2.6}
-.icon{stroke-width:2.3}
+#now [data-view="equalizer"] .icon{width:27px;height:27px;}
+
 .btn.square .icon{width:25px;height:25px}
 .tabs button{min-height:48px;font-weight:600}
-.mini .btn .icon{width:29px;height:29px;stroke-width:2.6}
+.mini .btn .icon{width:29px;height:29px;}
 @media(max-width:390px){.app{padding-left:12px;padding-right:12px}#now .controls .btn{width:48px;height:54px}#now .controls .primary{width:66px;height:70px}#now .controls .primary .icon{width:48px;height:48px}#now .art.large{max-width:min(100%,340px)}}
 @media(min-width:700px){#now{max-width:580px;margin:auto}#now .art.large{max-width:400px}}
 
@@ -31,7 +31,7 @@
 :root[data-theme=light]{--page:#f6f6f6;--text:#171717;--surface:#fff;--surface2:#ebebeb;--line:#c9c9c9;--secondary:#555;--accent:#161616;--accentText:#fff;color-scheme:light}
 html,body{background:var(--page);color:var(--text)}.panel{background:var(--surface)}.btn{background:var(--surface2);color:var(--text);border-color:var(--line)}.btn.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}.btn.ghost{color:var(--text)}.muted,.tabs button{color:var(--secondary)}.tabs button[aria-selected=true]{color:var(--text);border-color:var(--text)}.song{border-color:var(--line)}.mini{background:var(--surface);border-color:var(--line)}.search{background:var(--surface2);color:var(--text);border-color:var(--line)}.notice{background:var(--surface2)}.subtabs .active{background:var(--accent);color:var(--accentText)}.empty,.time{color:var(--secondary)}input[type=range]{accent-color:var(--accent)}.mini progress::-webkit-progress-bar{background:var(--line)}.mini progress::-webkit-progress-value{background:var(--accent)}
 #now .controls .btn{color:var(--text)}#now .controls .primary{color:var(--text)}#now .controls #shuffle,#now .controls #repeat{color:var(--text)}#nowArtist{color:var(--secondary)}#now .time{color:var(--secondary)}#now #seek{accent-color:var(--accent)}
-.icon{stroke-width:3;stroke-linecap:round;stroke-linejoin:round;width:26px;height:26px}.btn.square .icon{width:27px;height:27px;stroke-width:3.1}#now .controls .btn .icon{stroke-width:3.2;width:36px;height:36px}#now .controls .primary .icon{width:56px;height:56px;stroke-width:3.3}#now [data-view=equalizer] .icon,.mini .btn .icon{stroke-width:3.2;width:30px;height:30px}#themeToggle{display:grid;place-items:center}
+.icon{stroke-linecap:round;stroke-linejoin:round;width:26px;height:26px}.btn.square .icon{width:27px;height:27px;}#now .controls .btn .icon{width:36px;height:36px}#now .controls .primary .icon{width:56px;height:56px;}#now [data-view=equalizer] .icon,.mini .btn .icon{width:30px;height:30px}#themeToggle{display:grid;place-items:center}
 .toggle-switch{width:62px;height:36px;border-radius:99px;border:2px solid var(--line);background:var(--surface2);padding:3px;display:flex;align-items:center;cursor:pointer;transition:background .16s,border-color .16s}.toggle-knob{width:26px;height:26px;border-radius:50%;background:var(--secondary);transition:transform .16s,background .16s}.toggle-switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.toggle-switch[aria-checked=true] .toggle-knob{transform:translateX(26px);background:var(--accentText)}.toggle-switch:focus-visible{outline:3px solid var(--text);outline-offset:3px}
 
 /* Translucent, artwork-tinted surfaces. A neutral gradient remains when no cover is available. */
@@ -69,10 +69,10 @@ body.view-now #now #seek{height:28px;margin:0}
 body.view-now #now .time{font-size:13px}
 body.view-now #now .controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;justify-items:center;gap:0;margin:0;min-height:clamp(48px,8vh,72px)}
 body.view-now #now .controls .btn{width:100%;max-width:58px;min-width:0;height:clamp(44px,7vh,60px);padding:0;border:0;background:transparent;display:grid;place-items:center;color:var(--text)}
-body.view-now #now .controls .btn .icon{width:clamp(22px,4vw,28px);height:clamp(22px,4vw,28px);stroke-width:2}
+body.view-now #now .controls .btn .icon{width:clamp(22px,4vw,28px);height:clamp(22px,4vw,28px);}
 body.view-now #now .controls .primary{height:clamp(48px,8vh,68px)}
-body.view-now #now .controls .primary .icon{width:clamp(32px,6vw,42px);height:clamp(32px,6vw,42px);stroke-width:2}
-body.view-now #now .controls #shuffle{font-size:23px;font-weight:400}body.view-now #now .controls #shuffle .icon{width:25px;height:25px;stroke-width:2}
+body.view-now #now .controls .primary .icon{width:clamp(32px,6vw,42px);height:clamp(32px,6vw,42px);}
+body.view-now #now .controls #shuffle{font-size:23px;font-weight:400}
 body.view-now #now .controls #repeat{font-size:27px;font-weight:400}
 body.view-now .mini{display:none}
 .volume-popover[hidden]{display:none!important}
@@ -84,7 +84,7 @@ body.view-now .mini{display:none}
 /* Transport row is always a single seven-column layout, regardless of view height. */
 body.view-now #now .controls{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;width:100%;gap:0;justify-content:stretch}
 body.view-now #now .controls>button{box-sizing:border-box;min-width:0!important;width:100%!important;max-width:none!important;min-height:48px;display:flex!important;align-items:center;justify-content:center;padding:0!important;border:0!important;background:transparent!important}
-body.view-now #now .controls>button .icon{width:clamp(24px,5vw,30px);height:clamp(24px,5vw,30px);stroke-width:2;flex:none}
+body.view-now #now .controls>button .icon{width:clamp(24px,5vw,30px);height:clamp(24px,5vw,30px);flex:none}
 body.view-now #now .controls>#play .icon{width:clamp(34px,7vw,44px);height:clamp(34px,7vw,44px)}
 body.view-now #repeat{position:relative}
 #notice[hidden]{display:none!important}
@@ -281,7 +281,7 @@ body.view-now #now .track-info-panel .track-info>div:last-child{border-bottom:0}
 body.view-now #now .track-info-panel .track-info>div>span{font-size:13px}
 body.view-now #now .track-info-panel .track-info>div>strong{font-weight:550}
 body.view-now #now .controls #trackDetails{width:56px;height:56px;min-width:44px;padding:0}
-body.view-now #now .controls #trackDetails .icon{width:28px;height:28px;stroke-width:2.5}
+
 @media(max-width:390px){body.view-now #now .controls #trackDetails{width:44px;height:50px}body.view-now #now .track-info-panel .track-info>div{grid-template-columns:minmax(95px,36%) minmax(0,1fr)}}
 
 /* Full-screen scrim and centered scrollable metadata dialog. */
@@ -311,7 +311,7 @@ body.view-now #now .track-info-panel .track-info>.info-row{display:grid!importan
 .search-summary{margin:4px 0 12px}
 /* Unified playback mode control, occupying the former shuffle slot. */
 body.view-now #now .controls>#playMode{grid-column:2!important;grid-row:2!important;width:56px;height:56px;padding:9px}
-body.view-now #now .controls>#playMode .icon{width:27px;height:27px;stroke-width:2}
+
 body.view-now #now .controls>#playMode.selected{color:var(--accent)!important}
 @media(max-width:390px){body.view-now #now .controls>#playMode{width:44px;height:50px}}
 /* Keep library controls stationary; scroll only the song list. */
@@ -326,7 +326,7 @@ body.view-library .library-footnote{display:none}
 /* Place the single playback-mode button in its own centered second row.
    This avoids collision with the next-track control on narrow screens. */
 body.view-now #now .controls>#playMode{grid-column:4!important;grid-row:2!important;justify-self:end!important;width:52px!important;max-width:52px!important;height:46px!important;min-height:44px!important;padding:0!important}
-body.view-now #now .controls>#playMode .icon{width:27px!important;height:27px!important}
+
 /* Real-time audio visualizer: overlays artwork without changing transport geometry. */
 body.view-now #now .visualizer{grid-row:1;grid-column:1;align-self:center;justify-self:center;position:relative;min-height:0;z-index:1;border-radius:4px;overflow:hidden;background:var(--glass-strong);width:min(78vw,55dvh,680px);max-width:100%;aspect-ratio:1;height:auto}@media(min-width:700px){body.view-now #now .visualizer{width:min(72vw,58dvh,740px);max-width:calc(100% - 24px)}}@media(max-height:600px){body.view-now #now .visualizer{width:min(48vw,48dvh,450px)}}
 body.view-now #now .visualizer[hidden]{display:none!important}
@@ -338,12 +338,12 @@ body.view-now #now.visualizing .art.large{visibility:hidden}
 body.view-now #now .visualizer{background:var(--glass-strong)!important;border:1px solid var(--glass-border);border-radius:12px!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
 body.view-now #now .visualizer canvas{inset:clamp(14px,3.5%,24px) clamp(14px,3.5%,24px) 62px!important;width:calc(100% - 2 * clamp(14px,3.5%,24px))!important;height:calc(100% - clamp(14px,3.5%,24px) - 62px)!important}
 body.view-now #now>.art-switch{grid-column:1;grid-row:1;align-self:start;justify-self:end;z-index:5;margin:clamp(8px,2vw,18px);width:46px;height:46px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18)!important;border-radius:50%;background:rgba(18,25,37,.86)!important;color:#fff!important;backdrop-filter:blur(10px);box-shadow:0 2px 12px rgba(0,0,0,.22)}
-body.view-now #now>.art-switch .icon{width:24px;height:24px;stroke-width:1.8}
+body.view-now #now>.art-switch .icon{width:24px;height:24px;}
 body.view-now #now>.art-switch:focus-visible{outline:2px solid #fff;outline-offset:3px}
 /* Artwork actions are grouped at the upper-right of the artwork area. */
 body.view-now #now>.art-toolbar{grid-column:1;grid-row:1;align-self:start;justify-self:end;z-index:6;display:flex;gap:8px;margin:clamp(8px,2vw,18px)}
 body.view-now #now>.art-toolbar .art-switch,body.view-now #now>.art-toolbar #themeToggle{position:static!important;inset:auto!important;margin:0!important;width:44px!important;height:44px!important;min-height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(18,25,37,.88)!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 2px 12px rgba(0,0,0,.22)}
-body.view-now #now>.art-toolbar .icon{width:23px;height:23px;stroke-width:2}
+body.view-now #now>.art-toolbar .icon{width:23px;height:23px;}
 body.view-now #now.visualizing #nowTitle{margin-top:48px}
 #volumeValue{font-variant-numeric:tabular-nums;font-weight:700;color:var(--text)}
 body.view-now #now .track-info-panel .track-info{display:block!important;background:transparent;border:0;padding:0;width:100%}
@@ -362,7 +362,6 @@ body.view-now #now.visualizing #nowTitle{margin-top:12px}
 
 /* Playback mode occupies the same rightmost grid column as volume. */
 body.view-now #now .controls>#playMode{grid-column:5!important;grid-row:2!important;justify-self:center!important;align-self:center!important;margin:0!important;width:52px!important;max-width:52px!important}
-
 
 /* Visualizer: fully transparent through to the Now Playing ambient background.
    The former mode selector is gone, so reserve no bottom strip. */
@@ -385,7 +384,6 @@ body.view-now #now.visualizing #nowTitle{
 /* A hairline outlines the canvas without obscuring the ambient artwork. */
 body.view-now #now .visualizer{border:1px solid rgba(255,255,255,.14)!important;border-radius:12px!important}
 :root[data-theme=light] body.view-now #now .visualizer{border-color:rgba(0,0,0,.14)!important}
-
 
 /* Palette control shares the artwork toolbar, without taking canvas space. */
 body.view-now #now>.art-toolbar .palette-switch{
@@ -418,7 +416,7 @@ body:not(.view-now) .app>main>section[hidden]{display:none!important}
 body.view-now #now{grid-template-rows:48px minmax(0,1fr) auto auto auto auto auto!important}
 body.view-now #now>.art-toolbar{grid-column:1!important;grid-row:1!important;align-self:center!important;justify-self:end!important;margin:0!important;position:relative!important;z-index:6;gap:4px}
 body.view-now #now>.art-toolbar .art-switch,body.view-now #now>.art-toolbar #themeToggle{width:44px!important;height:44px!important;min-width:44px;min-height:44px;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important;color:var(--text)!important;backdrop-filter:none!important}
-body.view-now #now>.art-toolbar .icon{width:27px;height:27px;stroke-width:3}
+body.view-now #now>.art-toolbar .icon{width:27px;height:27px;}
 body.view-now #now>.art-toolbar .art-switch:focus-visible,body.view-now #now>.art-toolbar #themeToggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body.view-now #now>.art.large,body.view-now #now>.visualizer{grid-row:2!important;grid-column:1!important;max-height:100%!important;min-height:0!important;align-self:center!important}
 body.view-now #now>#nowTitle{grid-row:3!important}

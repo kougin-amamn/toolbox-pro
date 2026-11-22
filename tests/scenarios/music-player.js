@@ -104,6 +104,30 @@ function makeWav(frequency, seconds = 2) {
     );
     if (!waiting) problems.push('A-2 再選択待ちの表示が無い');
 
+    // アイコンの線の太さは CSS の .icon の1か所だけで決め、再生中の画面の操作の列は同じ大きさにそろえる(2026-11-22)
+    const icons = await page.evaluate(async () => {
+      view('now');
+      const svg = await (await fetch('./music-player-icons.svg')).text();
+      const shown = [
+        ...document.querySelectorAll('#now .controls svg.icon, #now .art-toolbar svg.icon'),
+      ].filter((e) => e.getBoundingClientRect().width > 0);
+      const playButton = document.getElementById('play');
+      return {
+        ownWidths: (svg.match(/stroke-width=/g) || []).length,
+        strokes: [...new Set(shown.map((e) => getComputedStyle(e).strokeWidth))],
+        rowSizes: [
+          ...new Set(
+            shown
+              .filter((e) => e.closest('.controls') && !playButton.contains(e))
+              .map((e) => Math.round(e.getBoundingClientRect().width)),
+          ),
+        ],
+      };
+    });
+    if (icons.ownWidths || icons.strokes.join() !== '2px' || icons.rowSizes.length !== 1)
+      problems.push('アイコンの線・大きさがそろっていない: ' + JSON.stringify(icons));
+    await page.evaluate(() => view('library'));
+
     // A-1: ミニプレイヤーを押すと再生中の画面になる(読み込み時のエラーで付かなかった)
     await page.evaluate(() => document.getElementById('miniOpen').click());
     if (await page.evaluate(() => document.getElementById('now').hidden))
