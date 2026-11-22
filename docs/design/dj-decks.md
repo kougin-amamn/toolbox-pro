@@ -1,3 +1,12 @@
+---
+type: Design
+title: "DJデッキ"
+description: "2台+ミキサーの分かりやすい版(tools/dj-decks)"
+tags: ["ツール", "DJ"]
+status: stable
+resource: "tools/dj-decks/"
+---
+
 # DJデッキ(DJ Decks) 設計書
 
 状態: 実装済み(実機は要確認)。作成 2026-11-08、更新 2026-11-08。

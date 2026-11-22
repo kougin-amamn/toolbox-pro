@@ -1,3 +1,12 @@
+---
+type: Plan
+title: "音楽プレイヤー 実装計画"
+description: "音楽プレイヤーのマイルストーン・技術選定・再計画"
+tags: ["ツール", "音楽プレイヤー", "計画"]
+status: draft
+resource: "tools/music-player/"
+---
+
 # Music Player 実装計画 v1.2
 状態: 計画確定・実装未着手 / 2026-11-21
 

@@ -1,3 +1,11 @@
+---
+type: Concept
+title: "コンセプト v1.0"
+description: "Toolbox Pro が何のためにあり、Pro とは何か(設計原則・品質ゲート)。いちばん上の考え方で、ほかの文書と食い違ったらこちらを優先する"
+tags: ["コンセプト"]
+status: stable
+---
+
 # Toolbox Pro — コンセプト v1.0
 制定日: 2026-11-21
 

@@ -1,3 +1,12 @@
+---
+type: Design
+title: "DJターンテーブル Pro"
+description: "2台+ミキサーの高機能版(tools/dj-turntable-pro)"
+tags: ["ツール", "DJ"]
+status: stable
+resource: "tools/dj-turntable-pro/"
+---
+
 # DJターンテーブル Pro(2台+ミキサー) 設計書
 
 2026-11-07 作成(外部設計・プログラム設計)。同日に1期を実装。1台の通常版(`tools/dj-turntable`)はそのまま残し、高機能版を別のツールにする

@@ -1,3 +1,12 @@
+---
+type: Design
+title: "音楽プレイヤー 仕様"
+description: "音楽プレイヤー(tools/music-player)の目的・範囲・受け入れ条件・現行実装の状態。末尾の「現行実装監査」の節が現行状態の正本"
+tags: ["ツール", "音楽プレイヤー"]
+status: draft
+resource: "tools/music-player/"
+---
+
 # Toolbox Pro — Music Player 仕様 v1.0
 状態: 方針・UI構造・実装計画確定 / 実装未着手
 制定日: 2026-11-21

@@ -1,3 +1,12 @@
+---
+type: Design
+title: "音楽プレイヤー UI 仕様"
+description: "音楽プレイヤーの画面・操作・ビジュアライザー・アイコンの決まり"
+tags: ["ツール", "音楽プレイヤー", "見た目"]
+status: draft
+resource: "tools/music-player/"
+---
+
 # Music Player UI仕様 v1.3
 状態: 画面切替方式に変更・UI構造確定（実機検証前） / 2026-11-21
 
