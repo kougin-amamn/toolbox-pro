@@ -1,7 +1,7 @@
 /* Audio visualizer: shared spectrum data, three styles for bars and circles. */
 (function(root){
 'use strict';
-const labels=['バー形式','棒形式','折れ線形式','円形バー','円形棒','円形折れ線','波形','3Dウォーターフォール'];
+const labels=['バー形式','棒形式','折れ線形式','円形バー','円形棒','円形折れ線','波形'];
 const paletteNames=['ヒート','サクラ','コーラル','アンバー','セージ','アクア','ラベンダー','ブルー'];
 const paletteColors=['','#e34e91','#ec7256','#e6a42d','#55b66b','#37b7c6','#9571d6','#5687d8'];
 const stops=[[0,'#0000ff'],[.25,'#00ffff'],[.5,'#00ff00'],[.75,'#ffff00'],[1,'#ff0000']];
