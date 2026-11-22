@@ -2,8 +2,8 @@
 (function(root){
 'use strict';
 // 種類は名前で区別する(並びを変えても描き方がずれないように)。labels と kinds は同じ並び
-const kinds=['segments','bars','mirror','line','ringSegments','ring','ringLine','wave'];
-const labels=['バー形式','棒形式','ミラーバー','折れ線形式','円形バー','円形棒','円形折れ線','波形'];
+const kinds=['segments','bars','mirror','symmetric','line','ringSegments','ring','ringLine','wave'];
+const labels=['バー形式','棒形式','ミラーバー','上下対称バー','折れ線形式','円形バー','円形棒','円形折れ線','波形'];
 const paletteNames=['ヒート','サクラ','コーラル','アンバー','セージ','アクア','ラベンダー','ブルー'];
 const paletteColors=['','#e34e91','#ec7256','#e6a42d','#55b66b','#37b7c6','#9571d6','#5687d8'];
 const stops=[[0,'#0000ff'],[.25,'#00ffff'],[.5,'#00ff00'],[.75,'#ffff00'],[1,'#ff0000']];
@@ -72,6 +72,7 @@ function render(canvas,analyser,mode,density=1,palette=0){
   ctx.strokeStyle=palette===0?gradient(ctx,0,h,0,0):color(.5,palette);ctx.stroke();return;
  }
  if(kind==='mirror'){drawMirror(ctx,values,w,h,dpr,palette);return}
+ if(kind==='symmetric'){drawSymmetric(ctx,values,w,h,dpr,palette);return}
  const bw=w/count,extent=h*.9,base=h*.95;
  values.forEach((v,i)=>{
   const top=base-v*extent,x=i*bw+Math.max(.5*dpr,bw*.06),width=Math.max(1,bw*.88);
@@ -110,6 +111,22 @@ function drawMirror(ctx,values,w,h,dpr,palette){
  bars(line,-1,1);
  // 線
  ctx.fillStyle='rgba(128,128,128,.35)';ctx.fillRect(0,Math.round(line),w,Math.max(1,dpr));
+}
+/* 上下対称バー(2026-11-22、docs/design/music-player.md の R-16)。中央の線から上下に、同じ長さ・同じ濃さで伸ばす。
+   ヒートは中央からの距離で色が決まる(上下で同じ色) */
+function drawSymmetric(ctx,values,w,h,dpr,palette){
+ const count=values.length,bw=w/count,middle=h/2,extent=h*.46;
+ if(palette===0){
+  const g=ctx.createLinearGradient(0,middle-extent,0,middle+extent);
+  for(const [p,c] of stops){g.addColorStop(.5-p/2,c);g.addColorStop(.5+p/2,c)}
+  ctx.fillStyle=g;
+ }
+ values.forEach((v,i)=>{
+  const length=v*extent;if(length<1)return;
+  const x=i*bw+Math.max(.5*dpr,bw*.06),width=Math.max(1,bw*.88);
+  if(palette!==0)ctx.fillStyle=color(v,palette);
+  ctx.fillRect(x,middle-length,width,length*2);
+ });
 }
 root.MusicVisualizer=Object.freeze({labels,paletteNames,paletteColors,render});
 })(window);

@@ -415,6 +415,39 @@ function makeWav(frequency, seconds = 2) {
       problems.push('ミラーバーの並び: ' + JSON.stringify(mirror));
     if (mirror.above < 200 || mirror.below < 1 || mirror.below > 0.6 * 255 + 2)
       problems.push('ミラーバーの柱と映り込み: ' + JSON.stringify(mirror));
+    // R-16 上下対称バー: ミラーバーの次。中央の線から上下に、同じ長さ・同じ濃さで伸びる
+    const symmetric = await p3.evaluate(async () => {
+      const toggle = document.getElementById('visualizerToggle');
+      toggle.click();
+      await new Promise((r) => setTimeout(r, 500));
+      const canvas = document.getElementById('visualizerCanvas');
+      const ctx = canvas.getContext('2d');
+      const { width, height } = canvas;
+      const middle = Math.round(height / 2);
+      // 列ごとに、上と下の色の付いた長さを数える
+      const column = (x) => {
+        const data = ctx.getImageData(x, 0, 1, height).data;
+        let up = 0,
+          down = 0;
+        for (let y = 0; y < height; y++)
+          if (data[y * 4 + 3] > 200) y < middle - 2 ? up++ : y > middle + 2 && down++;
+        return [up, down];
+      };
+      let pairs = [];
+      for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 60))) pairs.push(column(x));
+      pairs = pairs.filter(([up, down]) => up > 3 || down > 3);
+      return {
+        label: toggle.getAttribute('aria-label'),
+        columns: pairs.length,
+        mismatched: pairs.filter(([up, down]) => Math.abs(up - down) > 3).length,
+      };
+    });
+    if (
+      !symmetric.label.includes('上下対称バー') ||
+      symmetric.columns < 1 ||
+      symmetric.mismatched > 0
+    )
+      problems.push('上下対称バー: ' + JSON.stringify(symmetric));
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();
