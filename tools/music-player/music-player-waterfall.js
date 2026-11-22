@@ -16,9 +16,11 @@
   const HISTORY = 2; // 秒。手前から奥まで流れる時間
   const SLOT = HISTORY / (ROWS - 1);
   const CAMERAS = [
-    { name: '斜め', position: [27, 21, 31] },
-    { name: '正面', position: [0, 13, 38] },
-    { name: '真上', position: [0, 42, 0.01] },
+    // 正方形に近い枠で、高さ 6 までの柱の範囲が枠の約9割に収まる距離(2026-11-22。試作の全画面向けの位置では小さく見えた)。
+    // いちばん高い柱(8.4)でも、ほぼ枠の中に収まる
+    { name: '斜め', position: [21.3, 16, 24.5], target: [0, 1, 0] },
+    { name: '正面', position: [0, 11.2, 31.9], target: [0, 2, 0] },
+    { name: '真上', position: [0, 31.5, 0.01], target: [0, 4, 0] },
   ];
 
   let host = null,
@@ -196,7 +198,7 @@
       }
     baseline.instanceMatrix.needsUpdate = true;
     scene.add(baseline);
-    const grid = new THREE.GridHelper(30, 15, 0x2a4968, 0x1c2a3d);
+    const grid = new THREE.GridHelper(20, 10, 0x2a4968, 0x1c2a3d); // 柱の範囲(18)より少しだけ広く
     grid.position.y = -0.05;
     scene.add(grid);
 
@@ -272,7 +274,7 @@
     cameraIndex = index;
     if (!camera) return;
     camera.position.set(...CAMERAS[index].position);
-    camera.lookAt(0, 2, 0);
+    camera.lookAt(...CAMERAS[index].target);
   }
 
   function resize() {
