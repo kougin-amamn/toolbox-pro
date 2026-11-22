@@ -14,24 +14,29 @@ const eqFrequencies=[31,62,125,250,500,1000,2000,4000,8000,16000],eqLabels=['31'
 function initEq(){if(audioContext)return;const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;audioContext=new Context();eqSource=audioContext.createMediaElementSource(audio);eqFilters=eqFrequencies.map((freq,i)=>{const filter=audioContext.createBiquadFilter();filter.type=i===0?'lowshelf':i===4?'highshelf':'peaking';filter.frequency.value=freq;if(i>0&&i<9)filter.Q.value=1;return filter});let node=eqSource;for(const filter of eqFilters){node.connect(filter);node=filter}eqPreampNode=audioContext.createGain();node.connect(eqPreampNode);visualAnalyser=audioContext.createAnalyser();visualAnalyser.fftSize=2048;visualAnalyser.smoothingTimeConstant=.78;eqPreampNode.connect(visualAnalyser);visualAnalyser.connect(audioContext.destination);updateEq()}
 let visualStyle=0,visualFrame=0,visualDensity=0,visualPalette=0;
 try{visualPalette=Math.max(0,Math.min(7,Number(localStorage.getItem('music-player-visual-palette'))||0))}catch(e){}
-function syncPaletteButton(){const b=$('visualizerPalette');b.hidden=$('visualizer').hidden;const name=MusicVisualizer.paletteNames[visualPalette];b.setAttribute('aria-label','配色：'+name+'。タップで次の色へ');b.title='配色：'+name;b.querySelector('.palette-dot').style.background=visualPalette===0?'linear-gradient(135deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000)':MusicVisualizer.paletteColors[visualPalette]}
-$('visualizerPalette').onclick=()=>{visualPalette=(visualPalette+1)%MusicVisualizer.paletteNames.length;try{localStorage.setItem('music-player-visual-palette',String(visualPalette))}catch(e){}syncPaletteButton()};
+function syncPaletteButton(){const b=$('visualizerSettingsToggle');b.hidden=$('visualizer').hidden;if(b.hidden)closeVisualizerSettings();$('visualizerStyle').value=String(visualStyle);$('visualizerPaletteSelect').value=String(visualPalette);$('visualizerDensity').value=String(visualDensity)}
+function closeVisualizerSettings(){$('visualizerSettings').hidden=true;$('visualizerSettingsToggle').setAttribute('aria-expanded','false')}
+$('visualizerStyle').replaceChildren(...MusicVisualizer.labels.map((name,i)=>new Option(name,String(i))));
+$('visualizerPaletteSelect').replaceChildren(...MusicVisualizer.paletteNames.map((name,i)=>new Option(name,String(i))));
+$('visualizerStyle').onchange=e=>{visualStyle=Number(e.target.value);syncPaletteButton()};
+$('visualizerDensity').onchange=e=>{visualDensity=Number(e.target.value);try{localStorage.setItem('music-player-visual-density',String(visualDensity))}catch(e){}};
+$('visualizerPaletteSelect').onchange=e=>{visualPalette=Number(e.target.value);try{localStorage.setItem('music-player-visual-palette',String(visualPalette))}catch(e){}};
+try{visualDensity=Math.max(0,Math.min(2,Number(localStorage.getItem('music-player-visual-density'))||0))}catch(e){}
+$('visualizerSettingsToggle').onclick=()=>{const open=$('visualizerSettings').hidden;$('visualizerSettings').hidden=!open;$('visualizerSettingsToggle').setAttribute('aria-expanded',String(open));if(open)syncPaletteButton()};
+$('visualizerSettingsClose').onclick=closeVisualizerSettings;
 function drawVisualizer(){if($('visualizer').hidden||!visualAnalyser||!current||audio.paused){visualFrame=0;return}MusicVisualizer.render($('visualizerCanvas'),visualAnalyser,visualStyle,visualDensity,visualPalette);visualFrame=requestAnimationFrame(drawVisualizer)}
 function syncVisualizer(){const active=!$('visualizer').hidden&&current&&!audio.paused;if(active){initEq();audioContext?.resume().catch(()=>{});if(!visualFrame&&visualAnalyser)visualFrame=requestAnimationFrame(drawVisualizer)}else{if(visualFrame)cancelAnimationFrame(visualFrame);visualFrame=0}}
-// Cycle through artwork and the available visualizer modes using the top-right icon.
+// Toggle between album art and the currently configured visualizer style.
 $('visualizerToggle').onclick=()=>{
- const showingArt=$('visualizer').hidden;
- if(showingArt){visualStyle=0}else{visualStyle=(visualStyle+1)%(MusicVisualizer.labels.length+1)}
- const active=showingArt||visualStyle!==MusicVisualizer.labels.length;
+ const active=$('visualizer').hidden;
  $('visualizer').hidden=!active;
  $('now').classList.toggle('visualizing',active);
  $('visualizerToggle').setAttribute('aria-pressed',String(active));
- const label=active?'表示：'+MusicVisualizer.labels[visualStyle]+'。タップで次へ':'表示：アルバムアート。タップでスペクトラムへ';
+ const label=active?'アルバムアートに切り替え':'ビジュアライザーに切り替え';
  $('visualizerToggle').setAttribute('aria-label',label);
  $('visualizerToggle').title=label;
  $('visualizerToggle').querySelector('use').setAttribute('href',active?'./music-player-icons.svg#artModeIcon':'./music-player-icons.svg#visualizerModeIcon');
- syncPaletteButton();
- syncVisualizer();
+ syncPaletteButton();syncVisualizer();
 };
 audio.addEventListener('play',syncVisualizer);audio.addEventListener('pause',syncVisualizer);audio.addEventListener('ended',syncVisualizer);
 function updateEq(){const values=[...document.querySelectorAll('[data-eq]')].map(el=>Number(el.value));const selected=Object.keys(eqPresets).find(name=>eqPresets[name].every((v,i)=>v===values[i]));if($('eqPresets'))$('eqPresets').value=selected||'custom';const enabled=eqEnabled;document.querySelectorAll('[data-eq]').forEach((el,i)=>{const gain=Number(el.value);el.nextElementSibling.value=(gain>0?'+':'')+gain+' dB';if(eqFilters[i])eqFilters[i].gain.value=enabled?gain:0});if(eqPreampNode)eqPreampNode.gain.value=1;drawEq()}
