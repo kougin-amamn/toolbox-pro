@@ -1,7 +1,7 @@
 
 'use strict';
 // Suppress the browser context menu in the player (mouse and long-press).
-document.addEventListener('contextmenu',event=>event.preventDefault());
+document.addEventListener('contextmenu',event=>{if(event.target.closest('input, textarea, [contenteditable], [role="textbox"]'))return;event.preventDefault()});
 const $=id=>document.getElementById(id),audio=new Audio(),tracks=[],queue=[],history=[];let editingTags=false;let playlists=[];try{const v=JSON.parse(localStorage.getItem('music-playlists-v1')||'[]');if(Array.isArray(v))playlists=v.filter(p=>p&&typeof p.name==='string'&&Array.isArray(p.ids))}catch(e){}function savePlaylists(){try{localStorage.setItem('music-playlists-v1',JSON.stringify(playlists))}catch(e){msg('保存に失敗しました')}}let current=null,playMode=0,shuffle=false,repeat=0,qtab='upcoming',objectUrl=null;const savedAudioIds=new Set();
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const artUrls=new Map();
