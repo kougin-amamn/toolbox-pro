@@ -1,5 +1,6 @@
 /* three.js の代わり(試験用)。描かずに、描いた回数(window.__threeRenders)を数える。
-   window.__noWebGL を true にすると、WebGL が使えない端末のように WebGLRenderer が失敗する */
+   window.__noWebGL を true にすると、WebGL が使えない端末のように WebGLRenderer が失敗する。
+   window.__shaderError を true にすると、最初の描画で renderer.debug.onShaderError を呼ぶ(シェーダーを組み立てられない端末) */
 class Vec {
   constructor() {
     this.x = 0;
@@ -35,7 +36,11 @@ export class WebGLRenderer {
   constructor() {
     if (window.__noWebGL) throw new Error('WebGL is not available');
     this.domElement = document.createElement('canvas');
+    this.debug = {};
     window.__threeRenders = 0;
+  }
+  getContext() {
+    return { RENDERER: 7937, getExtension: () => null, getParameter: () => 'Fake GPU' };
   }
   setPixelRatio() {}
   setClearColor() {}
@@ -43,6 +48,11 @@ export class WebGLRenderer {
     this.size = [w, h];
   }
   render() {
+    if (window.__shaderError && !this.shaderErrorSent && this.debug.onShaderError) {
+      this.shaderErrorSent = true;
+      const log = () => 'fake shader error';
+      this.debug.onShaderError({ getProgramInfoLog: log, getShaderInfoLog: log }, {}, {}, {});
+    }
     window.__threeRenders++;
   }
   dispose() {}
@@ -60,6 +70,9 @@ export class InstancedMesh {
     this.instanceMatrix = { setUsage() {}, needsUpdate: false };
   }
   setMatrixAt() {}
+  setColorAt() {
+    this.instanceColor = this.instanceColor || { needsUpdate: false };
+  }
 }
 export class Object3D {
   constructor() {
@@ -72,5 +85,13 @@ export class Object3D {
 export class GridHelper {
   constructor() {
     this.position = new Vec();
+  }
+}
+export class Color {
+  setRGB(r, g, b) {
+    this.r = r;
+    this.g = g;
+    this.b = b;
+    return this;
   }
 }

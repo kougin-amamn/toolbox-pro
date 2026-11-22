@@ -35,6 +35,12 @@
     lost = false,
     renders = 0,
     resizeObserver = null;
+  let shaderFailed = false,
+    activeBars = 0,
+    debugTimer = 0,
+    gpu = '',
+    flatColor = null;
+  const DEBUG = new URLSearchParams(root.location.search).has('debug');
   const values = new Float32Array(BANDS * ROWS); // 行0 が最新
   const times = new Float64Array(ROWS).fill(-1e6);
   const spectrum = new Float32Array(BANDS);
@@ -89,6 +95,24 @@
     renderer.domElement.className = 'waterfall-canvas';
     renderer.domElement.setAttribute('aria-hidden', 'true');
     host.insertBefore(renderer.domElement, status);
+    // 柱の色のシェーダーを組み立てられない端末では、普通の材料にして、柱1本ずつ高さの色を付ける
+    // (2026-11-22。Android の実機で、土台と格子は出るのに柱が出なかった)
+    renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
+      console.warn(
+        '3D: シェーダーを組み立てられませんでした',
+        gl.getProgramInfoLog(program),
+        gl.getShaderInfoLog(vertexShader),
+        gl.getShaderInfoLog(fragmentShader),
+      );
+      useFlatColors();
+    };
+    try {
+      const gl = renderer.getContext(),
+        info = gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    } catch (e) {
+      gpu = '不明';
+    }
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       lost = true;
@@ -149,6 +173,7 @@
     };
     mesh = new THREE.InstancedMesh(cube, material, BANDS * ROWS);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false; // 柱の高さは毎回変わるので、最初の形で「見えない」と判定させない
     scene.add(mesh);
 
     // 音が無い所でも見える、動かない土台
@@ -181,6 +206,66 @@
     resize();
     say('');
     return true;
+  }
+
+  // 高さ → 色(シェーダーと同じ7色)。シェーダーが使えない時の、柱1本ずつの色
+  const STOPS = [
+    [0.055, 0.075, 0.58],
+    [0.035, 0.29, 0.98],
+    [0.04, 0.78, 0.98],
+    [0.12, 0.84, 0.44],
+    [0.98, 0.88, 0.2],
+    [1.0, 0.43, 0.065],
+    [0.99, 0.065, 0.065],
+  ];
+  function colorAt(height) {
+    const segment = Math.min(5.9999, Math.max(0, Math.min(1, height / 8.4)) * 6),
+      i = Math.floor(segment);
+    const t = segment - i,
+      f = t * t * (3 - 2 * t),
+      a = STOPS[i],
+      b = STOPS[i + 1];
+    return flatColor.setRGB(
+      a[0] + (b[0] - a[0]) * f,
+      a[1] + (b[1] - a[1]) * f,
+      a[2] + (b[2] - a[2]) * f,
+      THREE.SRGBColorSpace,
+    );
+  }
+  function useFlatColors() {
+    if (shaderFailed) return;
+    shaderFailed = true;
+    flatColor = new THREE.Color();
+    mesh.material = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.38,
+      metalness: 0.13,
+    });
+  }
+
+  // ?debug を付けて開いた時だけ、描いた回数などを出す(実機で原因を探すため)
+  function showDebug(analyser) {
+    if (!DEBUG || performance.now() - debugTimer < 500) return;
+    debugTimer = performance.now();
+    let loudest = 0;
+    if (frequency)
+      for (let i = 0; i < frequency.length; i++) loudest = Math.max(loudest, frequency[i]);
+    say(
+      '描画 ' +
+        renders +
+        ' 回・行 ' +
+        root.MusicWaterfall.rows +
+        '・柱 ' +
+        activeBars +
+        '・音 ' +
+        loudest +
+        '/255・' +
+        (analyser ? analyser.context.state : '解析なし') +
+        '・シェーダー ' +
+        (shaderFailed ? '失敗→1本ずつの色' : 'OK') +
+        '・GPU ' +
+        gpu,
+    );
   }
 
   function setCamera(index) {
@@ -244,7 +329,8 @@
 
   function draw() {
     if (!renderer || lost || !host || host.hidden) return;
-    let index = 0;
+    let index = 0,
+      bars = 0;
     for (let row = 0; row < ROWS; row++) {
       const age = lastTime - times[row];
       const visible = age >= 0 && age <= HISTORY;
@@ -256,10 +342,14 @@
         dummy.position.set((band / (BANDS - 1) - 0.5) * WIDTH, h / 2, z);
         dummy.scale.set(active ? 1 : 0, h, active ? 1 : 0);
         dummy.updateMatrix();
+        if (shaderFailed) mesh.setColorAt(index, colorAt(h));
         mesh.setMatrixAt(index++, dummy.matrix);
+        if (active) bars++;
       }
     }
+    activeBars = bars;
     mesh.instanceMatrix.needsUpdate = true;
+    if (shaderFailed && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     renderer.render(scene, camera);
     renders++;
   }
@@ -292,6 +382,7 @@
       capture(analyser, time);
       lastTime = time;
       draw();
+      showDebug(analyser);
     },
     message(text) {
       say(text);
@@ -309,6 +400,12 @@
     },
     get renders() {
       return renders;
+    },
+    get shaderFailed() {
+      return shaderFailed;
+    },
+    get activeBars() {
+      return activeBars;
     },
     get rows() {
       return [...times].filter((t) => lastTime - t >= 0 && lastTime - t <= HISTORY).length;

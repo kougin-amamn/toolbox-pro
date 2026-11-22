@@ -407,6 +407,44 @@ function makeWav(frequency, seconds = 2) {
       problems.push('3D の次はアルバムアートに戻る: ' + JSON.stringify(back));
     problems.push(...splitErrors(third.logs).real);
 
+    // シェーダーを組み立てられない端末では、柱1本ずつの色に切り替えて描き続ける。?debug で状態を出す
+    const fifth = await site.open('tools/music-player/music-player.html?debug', {
+      wait: 400,
+      stubs: { 'three@0.170.0': 'fake-three.js' },
+    });
+    await fifth.page.addInitScript(() => {
+      window.__shaderError = true;
+    });
+    await fifth.page.reload();
+    await fifth.page.waitForTimeout(400);
+    await fifth.page.setInputFiles('#files', [longFile]);
+    await fifth.page.waitForTimeout(300);
+    await fifth.page.evaluate(() => {
+      view('now');
+      for (
+        let i = 0;
+        i < 20 &&
+        !document.getElementById('visualizerToggle').getAttribute('aria-label').includes('3D');
+        i++
+      )
+        document.getElementById('visualizerToggle').click();
+    });
+    await fifth.page.waitForTimeout(400);
+    await fifth.page.evaluate(() => audio.play());
+    await fifth.page.waitForTimeout(1500);
+    const fallback = await fifth.page.evaluate(() => ({
+      failed: MusicWaterfall.shaderFailed,
+      bars: MusicWaterfall.activeBars,
+      debug: document.querySelector('.waterfall-status').textContent,
+    }));
+    if (
+      !fallback.failed ||
+      fallback.bars < 1 ||
+      !/描画 \d+ 回.*シェーダー 失敗/.test(fallback.debug)
+    )
+      problems.push('3D シェーダーの失敗の時: ' + JSON.stringify(fallback));
+    problems.push(...splitErrors(fifth.logs).real);
+
     // WebGL が使えない時と、three.js を読めない時は、案内を出す(ほかの操作は続けられる)
     for (const [name, opts, expected] of [
       ['WebGL なし', { stubs: { 'three@0.170.0': 'fake-three.js' } }, 'WebGL'],
