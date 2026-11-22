@@ -86,9 +86,9 @@ function render(canvas,analyser,mode,density=1,palette=0){
  });
 }
 /* ミラーバー(2026-11-22、docs/design/music-player.md の R-15)。線(上から6割)から柱を上へ伸ばし、
-   線の下に高さ6割の映り込みを描いて、透明度40%から下へ消していく。ヒートは線からの距離で色が決まる */
+   線の下に高さ7割の映り込みを描いて、透明度60%から下へ消していく(2026-11-22 に 6割・40% から強めた)。ヒートは線からの距離で色が決まる */
 function drawMirror(ctx,values,w,h,dpr,palette){
- const count=values.length,bw=w/count,line=h*.6,extent=h*.55,reflect=.6;
+ const count=values.length,bw=w/count,line=h*.6,extent=h*.55,reflect=.7;
  const heat=(from,to)=>gradient(ctx,0,from,0,to);
  const bars=(y0,dir,scale)=>values.forEach((v,i)=>{
   const length=v*extent*scale;if(length<1)return;
@@ -96,13 +96,13 @@ function drawMirror(ctx,values,w,h,dpr,palette){
   if(palette!==0)ctx.fillStyle=color(v,palette);
   ctx.fillRect(x,dir<0?y0-length:y0,width,length);
  });
- // 映り込み: 先に描き、線の下だけを、上ほど6割・下ほど全部消す
+ // 映り込み: 先に描き、線の下だけを、上ほど4割・下ほど全部消す
  ctx.save();
  if(palette===0)ctx.fillStyle=heat(line,line+extent*reflect);
  bars(line+1*dpr,1,reflect);
  ctx.globalCompositeOperation='destination-out';
  const fade=ctx.createLinearGradient(0,line,0,line+extent*reflect);
- fade.addColorStop(0,'rgba(0,0,0,.6)');fade.addColorStop(1,'rgba(0,0,0,1)');
+ fade.addColorStop(0,'rgba(0,0,0,.4)');fade.addColorStop(1,'rgba(0,0,0,1)');
  ctx.fillStyle=fade;ctx.fillRect(0,line,w,h-line);
  ctx.restore();
  // 実体の柱

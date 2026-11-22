@@ -382,7 +382,7 @@ function makeWav(frequency, seconds = 2) {
           status: document.querySelector('.waterfall-status').textContent,
         };
       });
-    // R-15 ミラーバー: 棒形式の次。線(上から6割)の上に柱、下に薄い映り込み(40%以下)
+    // R-15 ミラーバー: 棒形式の次。線(上から6割)の上に柱、下に薄い映り込み(60%以下)
     await p3.evaluate(() => audio.play());
     await p3.waitForTimeout(400);
     const mirror = await p3.evaluate(async () => {
@@ -413,7 +413,7 @@ function makeWav(frequency, seconds = 2) {
     });
     if (mirror.before !== '棒形式' || !mirror.label.includes('ミラーバー'))
       problems.push('ミラーバーの並び: ' + JSON.stringify(mirror));
-    if (mirror.above < 200 || mirror.below < 1 || mirror.below > 0.4 * 255 + 2)
+    if (mirror.above < 200 || mirror.below < 1 || mirror.below > 0.6 * 255 + 2)
       problems.push('ミラーバーの柱と映り込み: ' + JSON.stringify(mirror));
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
