@@ -441,3 +441,6 @@ body.view-now #now>.art-toolbar #visualizerPalette:focus-visible{outline:2px sol
 #urlAddForm label{display:block;font-size:13px;color:var(--secondary)}
 #urlAddForm .line{gap:8px;flex-wrap:wrap}
 #urlAddForm input{flex:1 1 210px;min-width:0;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text)}
+/* 音量のポップアップの、値とミュートのボタン(2026-11-22) */
+.volume-status{display:flex;align-items:center;gap:6px}
+#muteToggle{min-height:40px}

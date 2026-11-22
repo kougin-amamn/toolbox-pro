@@ -1,7 +1,7 @@
 /* 音楽プレイヤーの通し試験(docs/music-player-review.md の A-1・A-2・B-1〜B-5)。
    作った WAV を2曲読み込み、1曲だけ保存して読み込み直す。保存した曲は再生でき、保存していない曲は
    「再選択待ち」で残り、ファイルを選び直すと同じ曲(重複しない)に戻ることを確かめる。
-   後半は、別のページで4曲を読み込み、イコライザの帯域の形と音量の下げ方、シャッフル・リピートを確かめる。
+   後半は、別のページで4曲を読み込み、イコライザの帯域の形と音量の下げ方、ミュート、シャッフル・リピートを確かめる。
    使い方: node tests/scenarios/music-player.js */
 const fs = require('fs');
 const os = require('os');
@@ -179,6 +179,44 @@ function makeWav(frequency) {
     });
     if (Math.abs(preamp[0] - Math.pow(10, -9 / 20)) > 0.001 || preamp[1] !== 1)
       problems.push('B-2 プリアンプ: ' + preamp.join(' / '));
+
+    // R-02 ミュート: 音量の値を残して音だけ止める。曲を替えても続き、スライダーを動かすと解ける
+    const mute = await p2.evaluate(() => {
+      const volume = document.getElementById('volume');
+      volume.value = '0.4';
+      volume.oninput();
+      document.getElementById('muteToggle').click();
+      const on = {
+        local: localAudio.muted,
+        remote: remoteAudio.muted,
+        volume: localAudio.volume,
+        text: document.getElementById('volumeValue').textContent,
+        pressed: document.getElementById('muteToggle').getAttribute('aria-pressed'),
+        icon: document.querySelector('#volumeToggle use').getAttribute('href'),
+      };
+      next(true);
+      const afterNext = audio.muted;
+      volume.value = '0.5';
+      volume.oninput();
+      return {
+        on,
+        afterNext,
+        off: audio.muted,
+        text: document.getElementById('volumeValue').textContent,
+      };
+    });
+    if (
+      !mute.on.local ||
+      !mute.on.remote ||
+      mute.on.volume !== 0.4 ||
+      mute.on.text !== 'ミュート' ||
+      mute.on.pressed !== 'true' ||
+      !mute.on.icon.endsWith('#mutedIcon')
+    )
+      problems.push('R-02 ミュートの状態: ' + JSON.stringify(mute.on));
+    if (!mute.afterNext) problems.push('R-02 曲を替えるとミュートが解ける');
+    if (mute.off || mute.text !== '50%')
+      problems.push('R-02 スライダーでミュートが解けない: ' + JSON.stringify(mute));
 
     // B-3: シャッフルで曲を押すと、ほかの3曲が混ざってキューに入る(乱数を固定)
     const shuffled = await p2.evaluate(() => {

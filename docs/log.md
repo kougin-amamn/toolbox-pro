@@ -6,6 +6,7 @@
 
 ## 2026-11-22
 
+- 音楽プレイヤーにミュートを足した。音量のポップアップの中に置き、次に開いた時は覚えない([design/music-player.md](./design/music-player.md))。
 - 音楽プレイヤーの3つの文書(仕様・UI 仕様・実装計画)を [design/music-player.md](./design/music-player.md) 1つにまとめた。今の状態だけを書き、経緯はこの履歴と git に任せる。使われていないファイル・関数・CSS を消した。
 - smartools から写した文書のうち、Toolbox Pro に無い試験(ファイル転送・3Dランチャーなど)の説明と、smartools のツールを使った例を直した。
 - 音楽プレイヤーの、点検で見つけた残りの不具合を直した。イコライザの帯域の形と音量の下げ方、シャッフルで曲を押すと順番に戻る事、MPEG-2 の MP3 の解析、壊れていた試験([music-player-review.md](./music-player-review.md) の 6 章)。
