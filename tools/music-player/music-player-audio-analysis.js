@@ -7,7 +7,7 @@ function mp3(a){
  let p=0;
  if(a.length>=10&&str(a,0,3)==='ID3')p=10+((a[6]&127)*2097152+(a[7]&127)*16384+(a[8]&127)*128+(a[9]&127))+((a[5]&16)?10:0);
  function frame(i){
-  if(i+4>a.length||a[i]!==255||(a[i+1]&254)!==250)return null;
+  if(i+4>a.length||a[i]!==255||(a[i+1]&224)!==224)return null;
   const ver=(a[i+1]>>3)&3,layer=(a[i+1]>>1)&3,bi=(a[i+2]>>4)&15,ri=(a[i+2]>>2)&3;
   if(ver===1||layer!==1||bi===0||bi===15||ri===3)return null;
   const sr=rates[ri]/(ver===3?1:ver===2?2:4),kbps=(ver===3?br1:br2)[bi],pad=(a[i+2]>>1)&1;

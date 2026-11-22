@@ -6,6 +6,7 @@
 
 ## 2026-11-22
 
+- 音楽プレイヤーの、点検で見つけた残りの不具合を直した。イコライザの帯域の形と音量の下げ方、シャッフルで曲を押すと順番に戻る事、MPEG-2 の MP3 の解析、壊れていた試験([music-player-review.md](./music-player-review.md) の 6 章)。
 - 音楽プレイヤーの、保存した曲が次に開いた時に出ない不具合を直した。保存していない曲は起動時に消さず「再選択待ち」にし、ファイルを選び直すと元の曲に戻す([music-player-review.md](./music-player-review.md) の 6 章)。
 - 音楽プレイヤーを点検した([music-player-review.md](./music-player-review.md))。保存した曲が次に開いた時に出ない不具合(A-1)と、それを直すと保存していない曲の情報が消える不具合(A-2)は、同時に直す。
 - 文書を OKF(v0.2)の形にした。各文書の先頭に YAML、一覧は `index.md`、履歴はこの `log.md`。GitHub の入口として `README.md` を残す。ログの仕組みの設計書は、OKF で決まった名前 `log.md` とぶつかるため `design/log-system.md` にした。設計書の型は `design/template.md`、進め方は `workflow.md` に分けた。

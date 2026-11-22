@@ -1,6 +1,7 @@
-/* 音楽プレイヤーの保存と再選択の通し試験(docs/music-player-review.md の A-1・A-2・B-4・B-5)。
+/* 音楽プレイヤーの通し試験(docs/music-player-review.md の A-1・A-2・B-1〜B-5)。
    作った WAV を2曲読み込み、1曲だけ保存して読み込み直す。保存した曲は再生でき、保存していない曲は
    「再選択待ち」で残り、ファイルを選び直すと同じ曲(重複しない)に戻ることを確かめる。
+   後半は、別のページで4曲を読み込み、イコライザの帯域の形と音量の下げ方、シャッフル・リピートを確かめる。
    使い方: node tests/scenarios/music-player.js */
 const fs = require('fs');
 const os = require('os');
@@ -40,6 +41,7 @@ function makeWav(frequency) {
   fs.writeFileSync(savedFile, makeWav(440));
   fs.writeFileSync(unsavedFile, makeWav(550));
   fs.writeFileSync(otherFile, makeWav(660));
+  fs.writeFileSync(path.join(dir, 'fourth.wav'), makeWav(770));
 
   const problems = [];
   const site = await launch();
@@ -143,6 +145,101 @@ function makeWav(frequency) {
 
     const { real } = splitErrors(logs);
     problems.push(...real);
+
+    // 後半: 別のページ(DB も別)で4曲を読み込む
+    const second = await site.open('tools/music-player/music-player.html', { wait: 600 });
+    const p2 = second.page;
+    await p2.setInputFiles('#files', [
+      savedFile,
+      unsavedFile,
+      otherFile,
+      path.join(dir, 'fourth.wav'),
+    ]);
+    await p2.waitForTimeout(600);
+    const order = await p2.evaluate(() => tracks.map((t) => t.name));
+
+    // B-1: 端の帯域だけが shelf、間は peaking
+    const types = await p2.evaluate(() => {
+      initEq();
+      return eqFilters.map((f) => f.type);
+    });
+    const expected = ['lowshelf', ...Array(8).fill('peaking'), 'highshelf'];
+    if (types.join() !== expected.join())
+      problems.push('B-1 イコライザの帯域の形: ' + types.join());
+
+    // B-2: 上げた分だけ全体の音量を下げる(+9dB → 約 0.355 倍)。切ると 1 に戻る
+    const preamp = await p2.evaluate(() => {
+      document.getElementById('eqEnabled').click();
+      const select = document.getElementById('eqPresets');
+      select.value = 'Deep Bass';
+      select.onchange();
+      const on = eqPreampNode.gain.value;
+      document.getElementById('eqEnabled').click();
+      return [on, eqPreampNode.gain.value];
+    });
+    if (Math.abs(preamp[0] - Math.pow(10, -9 / 20)) > 0.001 || preamp[1] !== 1)
+      problems.push('B-2 プリアンプ: ' + preamp.join(' / '));
+
+    // B-3: シャッフルで曲を押すと、ほかの3曲が混ざってキューに入る(乱数を固定)
+    const shuffled = await p2.evaluate(() => {
+      Math.random = () => 0;
+      document.getElementById('playMode').click();
+      document.querySelector('[data-action="playtrack"]').click();
+      return { current: current.name, queue: queue.map((t) => t.name) };
+    });
+    const others = order.filter((n) => n !== shuffled.current);
+    if (
+      shuffled.queue.length !== 3 ||
+      [...shuffled.queue].sort().join() !== [...others].sort().join()
+    )
+      problems.push('B-3 シャッフルのキューの曲が違う: ' + shuffled.queue.join());
+    if (shuffled.queue.join() === others.join())
+      problems.push('B-3 シャッフルなのに順番どおり: ' + shuffled.queue.join());
+
+    // 全曲リピート: キューが空になると、今の曲の次から全曲を入れ直す
+    const repeatAll = await p2.evaluate(() => {
+      document.getElementById('playMode').click(); // シャッフル → 全曲リピート
+      const label = document.getElementById('playMode').getAttribute('aria-label');
+      queue.length = 0;
+      const before = current.name;
+      next(false);
+      return { label, before, after: current.name, queue: queue.length };
+    });
+    if (!repeatAll.label.includes('全曲リピート'))
+      problems.push('再生モードの切り替え: ' + repeatAll.label);
+    else if (repeatAll.after === repeatAll.before || repeatAll.queue !== 3)
+      problems.push('全曲リピートで次の曲に進まない: ' + JSON.stringify(repeatAll));
+
+    // 1曲リピート: 曲の終わりで同じ曲のまま。手で「次」を押すと進む
+    const repeatOne = await p2.evaluate(() => {
+      document.getElementById('playMode').click();
+      const label = document.getElementById('playMode').getAttribute('aria-label');
+      const before = current.name;
+      next(false);
+      const same = current.name;
+      next(true);
+      return { label, before, same, after: current.name };
+    });
+    if (
+      !repeatOne.label.includes('1曲リピート') ||
+      repeatOne.same !== repeatOne.before ||
+      repeatOne.after === repeatOne.before
+    )
+      problems.push('1曲リピート: ' + JSON.stringify(repeatOne));
+
+    // 通常: キューが空なら止まる
+    const normal = await p2.evaluate(() => {
+      document.getElementById('playMode').click();
+      const label = document.getElementById('playMode').getAttribute('aria-label');
+      queue.length = 0;
+      const before = current.name;
+      next(false);
+      return { label, before, after: current.name, paused: audio.paused };
+    });
+    if (!normal.label.includes('通常再生') || normal.after !== normal.before || !normal.paused)
+      problems.push('通常再生でキューが空の時: ' + JSON.stringify(normal));
+
+    problems.push(...splitErrors(second.logs).real);
   } catch (e) {
     problems.push(e.message);
   }

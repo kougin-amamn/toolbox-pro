@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../../tools/music-player/artwork.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../../tools/music-player/music-player-artwork.js'),'utf8');
 const context={window:{},Blob,Uint8Array};vm.runInNewContext(source,context);
 const parse=context.window.MusicArtwork.parse;
 function syn(n){return [(n>>21)&127,(n>>14)&127,(n>>7)&127,n&127]}

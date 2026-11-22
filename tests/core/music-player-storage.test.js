@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../../tools/music-player/storage.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../../tools/music-player/music-player-storage.js'),'utf8');
 const tables={tracks:new Map(),audio:new Map()};
 const db={
  objectStoreNames:{contains:name=>name in tables},
