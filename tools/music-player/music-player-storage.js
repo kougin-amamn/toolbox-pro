@@ -20,7 +20,7 @@ const get=(store,id)=>transaction(store,'readonly',s=>s.get(id));
 const all=store=>transaction(store,'readonly',s=>s.getAll());
 const remove=(store,id)=>transaction(store,'readwrite',s=>s.delete(id));
 root.MusicStore={
- async remember(track){return put('tracks',{id:track.id,name:track.name,artist:track.artist||'',album:track.album||'',albumArtist:track.albumArtist||'',year:track.year||'',genre:track.genre||'',track:track.track||'',comment:track.comment||'',disc:track.disc||'',composer:track.composer||'',lyricist:track.lyricist||'',conductor:track.conductor||'',publisher:track.publisher||'',bpm:track.bpm||'',isrc:track.isrc||'',copyright:track.copyright||'',editedFields:track.editedFields||[],size:track.file?.size??track.size??0,filename:track.file?.name??track.filename??'',lastModified:track.file?.lastModified??track.lastModified??0});},
+ async remember(track){return put('tracks',{id:track.id,url:track.url||'',name:track.name,artist:track.artist||'',album:track.album||'',albumArtist:track.albumArtist||'',year:track.year||'',genre:track.genre||'',track:track.track||'',comment:track.comment||'',disc:track.disc||'',composer:track.composer||'',lyricist:track.lyricist||'',conductor:track.conductor||'',publisher:track.publisher||'',bpm:track.bpm||'',isrc:track.isrc||'',copyright:track.copyright||'',editedFields:track.editedFields||[],size:track.file?.size??track.size??0,filename:track.file?.name??track.filename??'',lastModified:track.file?.lastModified??track.lastModified??0});},
  async list(){return all('tracks')},
  async saveAudio(track){if(!track.file)throw new Error('保存する音源がありません');await put('audio',{id:track.id,blob:track.file});},
  async getAudio(id){const result=await get('audio',id);return result?.blob||null},
