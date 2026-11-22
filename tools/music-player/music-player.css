@@ -460,13 +460,3 @@ body.view-now #now>.art-toolbar #visualizerPalette[hidden]{display:none!importan
 body.view-now #now>.art-toolbar #visualizerPalette .palette-dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--text);box-shadow:none}
 body.view-now #now>.art-toolbar #visualizerPalette:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:480px){body.view-now #now>.art-toolbar #visualizerPalette{width:42px!important;height:42px!important;min-width:42px}}
-
-/* Visualizer settings: left-side trigger and contained popover. */
-body.view-now #now>.art-toolbar{width:100%!important;justify-content:flex-end!important}
-body.view-now #now>.art-toolbar #visualizerSettingsToggle{margin-right:auto!important;width:44px!important;height:44px!important;min-width:44px;min-height:44px;padding:0!important;display:grid;place-items:center;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:var(--text)!important}
-body.view-now #now>.art-toolbar #visualizerSettingsToggle[hidden]{display:none!important}
-body.view-now #now>.art-toolbar #visualizerSettingsToggle .icon{width:27px;height:27px;stroke-width:3}
-body.view-now #now>.visualizer-settings{grid-column:1;grid-row:2;align-self:start;justify-self:start;position:relative;z-index:12;width:min(310px,calc(100vw - 48px));max-height:min(65dvh,410px);overflow-y:auto;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px}
-body.view-now #now>.visualizer-settings[hidden]{display:none!important}
-body.view-now #now>.visualizer-settings label{font-size:13px;color:var(--secondary);margin-top:6px}
-body.view-now #now>.visualizer-settings select{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit}
