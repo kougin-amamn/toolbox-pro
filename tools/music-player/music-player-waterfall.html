@@ -1,9 +1,9 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3D Spectrum Waterfall — Prototype</title><style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#090d16;color:#eef3ff}*{box-sizing:border-box}body{margin:0;overflow:hidden}#stage{position:fixed;inset:0}canvas{display:block}.panel{position:fixed;z-index:2;top:16px;left:16px;right:16px;max-width:490px;background:#101827e8;border:1px solid #ffffff22;border-radius:18px;padding:16px;backdrop-filter:blur(14px);box-shadow:0 12px 45px #0006}.heading{font-size:16px;font-weight:750;letter-spacing:.02em;margin-bottom:6px}.sub{font-size:12px;color:#aab8d1;margin-bottom:14px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,.file{font:inherit;font-size:13px;color:#eef3ff;background:#26334b;border:1px solid #ffffff24;border-radius:10px;padding:9px 12px;cursor:pointer}button:hover,.file:hover{background:#354762}button.active{background:#346d8d;border-color:#71d5e4}.file input{display:none}.line{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#c3cee1}.line input{flex:1;accent-color:#68cde3;min-width:70px}.status{font-size:12px;color:#aebfd8;margin-top:11px;min-height:17px}.legend{position:fixed;right:20px;bottom:20px;z-index:2;color:#b9c9df;font-size:12px;text-align:right;line-height:1.8;pointer-events:none;text-shadow:0 1px 5px #000}.pill{display:inline-block;padding:2px 7px;border:1px solid #ffffff30;border-radius:7px;background:#101827aa}.bottom{position:fixed;left:20px;bottom:20px;z-index:2;color:#92a6c3;font-size:11px;pointer-events:none}@media(max-width:600px){.panel{top:8px;left:8px;right:8px;padding:12px}.heading{font-size:14px}.sub{margin-bottom:10px}.controls{gap:5px}button,.file{padding:8px;font-size:12px}.legend{bottom:12px;right:12px}.bottom{display:none}}
-body.embed .panel,body.embed .legend,body.embed .bottom{display:none!important}body.embed #stage{inset:0}body.embed{background:#111}</style></head><body><div id="stage"></div><section class="panel"><div class="heading">3D SPECTRUM WATERFALL</div><div class="sub">24帯域・バー内部の高さ方向グラデーション・60fps目標</div><div class="controls"><label class="file">♪ 音楽を選択<input id="file" type="file" accept="audio/*"></label><button id="play" disabled>再生</button><button id="demo">デモ表示</button></div><div class="line"><span>カメラ</span><button data-camera="oblique" class="active">斜め</button><button data-camera="front">正面</button><button data-camera="top">真上</button><button id="reset">初期化</button></div><div class="line"><span>流速</span><button id="slow" class="active">遅い</button><button id="fast">速い</button><output id="historyLabel">履歴 約2.0秒</output></div><div class="line"><span>事前解析</span><output id="beatLabel">未解析</output></div><div class="line"><span>BPM</span><strong id="bpmValue">—</strong><span>拍子</span><strong id="meterValue">—</strong><span>検出拍数</span><strong id="beatCount">—</strong></div><div class="line"><span>拍位置</span><output id="beatPosition">—</output><span>次の拍</span><output id="nextBeat">—</output></div><div class="status" id="status">音楽を選択するか、デモ表示を押してください。</div></section><div class="legend"><span class="pill">横：周波数</span>　<span class="pill">奥：時間（滑らかに流れる）</span><div>ドラッグ：回転　スクロール：拡大縮小</div></div><div class="bottom">Standalone Three.js prototype · 音声は外部へ送信しません</div><audio id="audio" preload="metadata"></audio><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+body.embed .panel,body.embed .legend,body.embed .bottom{display:none!important}body.embed #stage{inset:0}body.embed{background:transparent!important}body.embed #stage,body.embed canvas{background:transparent!important}</style></head><body><div id="stage"></div><section class="panel"><div class="heading">3D SPECTRUM WATERFALL</div><div class="sub">24帯域・バー内部の高さ方向グラデーション・60fps目標</div><div class="controls"><label class="file">♪ 音楽を選択<input id="file" type="file" accept="audio/*"></label><button id="play" disabled>再生</button><button id="demo">デモ表示</button></div><div class="line"><span>カメラ</span><button data-camera="oblique" class="active">斜め</button><button data-camera="front">正面</button><button data-camera="top">真上</button><button id="reset">初期化</button></div><div class="line"><span>流速</span><button id="slow" class="active">遅い</button><button id="fast">速い</button><output id="historyLabel">履歴 約2.0秒</output></div><div class="line"><span>事前解析</span><output id="beatLabel">未解析</output></div><div class="line"><span>BPM</span><strong id="bpmValue">—</strong><span>拍子</span><strong id="meterValue">—</strong><span>検出拍数</span><strong id="beatCount">—</strong></div><div class="line"><span>拍位置</span><output id="beatPosition">—</output><span>次の拍</span><output id="nextBeat">—</output></div><div class="status" id="status">音楽を選択するか、デモ表示を押してください。</div></section><div class="legend"><span class="pill">横：周波数</span>　<span class="pill">奥：時間（滑らかに流れる）</span><div>ドラッグ：回転　スクロール：拡大縮小</div></div><div class="bottom">Standalone Three.js prototype · 音声は外部へ送信しません</div><audio id="audio" preload="metadata"></audio><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-const $=id=>document.getElementById(id),stage=$('stage');const scene=new THREE.Scene();scene.background=new THREE.Color(0x090d16);scene.fog=new THREE.FogExp2(0x090d16,.018);const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,300);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.07;orbit.minDistance=10;orbit.maxDistance=95;orbit.target.set(0,2,0);scene.add(new THREE.HemisphereLight(0x99bde8,0x172133,2.2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-10,24,14);scene.add(light);
+const $=id=>document.getElementById(id),stage=$('stage');const scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.FogExp2(0x090d16,.018);const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,300);const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x000000,0);stage.appendChild(renderer.domElement);const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.07;orbit.minDistance=10;orbit.maxDistance=95;orbit.target.set(0,2,0);scene.add(new THREE.HemisphereLight(0x99bde8,0x172133,2.2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-10,24,14);scene.add(light);
 const BANDS=24,ROWS=24,WIDTH=18,DEPTH=18;const FPS=60,FRAME=1000/FPS;const cube=new THREE.BoxGeometry(.52,1,.52);const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.38,metalness:.13});const mesh=new THREE.InstancedMesh(cube,material,BANDS*ROWS);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
 // A separate, static baseline stays visible even when no frequency is detected.
 const BASE_H=.10, SILENCE=.025;
@@ -390,17 +390,18 @@ function animate(now){
 }
 // The parent Music Player owns playback. The iframe never creates another audible source.
 if(new URLSearchParams(location.search).has('embed')){
- document.body.classList.add('embed');setSpeed('slow');
+ document.body.classList.add('embed');setSpeed('slow');scene.fog=null;
  window.addEventListener('message',async event=>{
   if(event.origin!==location.origin)return;
   const m=event.data;if(!m||m.kind!=='music-waterfall')return;
   if(m.action==='load'){
    const token=++externalToken;
    externalReady=false;externalPlaying=false;analysis=null;resetMotion();
+   parent.postMessage({kind:'music-waterfall',action:'loading'},location.origin);
    try{
     const result=await analyzeFile(m.file);
     if(token!==externalToken)return;
-    analysis=result;externalClock=0;externalReady=true;
+    analysis=result;externalClock=0;externalReady=true;showAnalysis(result);dirty=true;
     parent.postMessage({kind:'music-waterfall',action:'analyzed',bpm:result.bpm,meter:result.meter,confidence:result.confidence},location.origin);
    }catch(error){
     if(token!==externalToken)return;
@@ -417,10 +418,14 @@ if(new URLSearchParams(location.search).has('embed')){
  parent.postMessage({kind:'music-waterfall',action:'ready'},location.origin);
 }
 updateMesh(0);requestAnimationFrame(animate);
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);dirty=true;
-});
+function resizeStage(){
+ const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ renderer.setSize(w,h,false);dirty=true;
+}
+addEventListener('resize',resizeStage);
+new ResizeObserver(resizeStage).observe(stage);
+resizeStage();
 addEventListener('visibilitychange',()=>{last=performance.now();acc=0;dirty=true});
 addEventListener('pagehide',()=>{audio.pause();if(objectUrl)URL.revokeObjectURL(objectUrl)});
 </script></body></html>
