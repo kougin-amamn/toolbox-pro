@@ -1,0 +1,21 @@
+name: Music Player v1 regression
+on:
+  push:
+    paths:
+      - 'tools/music-player/**'
+      - 'tests/music-player-v1.test.cjs'
+      - '.github/workflows/music-player-v1.yml'
+  pull_request:
+    paths:
+      - 'tools/music-player/**'
+      - 'tests/music-player-v1.test.cjs'
+      - '.github/workflows/music-player-v1.yml'
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/music-player-v1.test.cjs
