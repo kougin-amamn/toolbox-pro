@@ -12,15 +12,15 @@
     MAX_HZ = 16000;
   const BASE_H = 0.1,
     SILENCE = 0.025,
-    MAX_H = 12 * 0.7;
+    PIXEL_BUDGET = 1000000,
+    MAX_H = 5; // 柱の最大の高さ。2026-11-22 に 8.4 → 5(低くした分カメラを寄せ、スマホで柱を大きく見せる)。色の目盛りもこの高さで赤
   const HISTORY = 2; // 秒。手前から奥まで流れる時間
   const SLOT = HISTORY / (ROWS - 1);
   const CAMERAS = [
-    // 正方形に近い枠で、高さ 6 までの柱の範囲が枠の約9割に収まる距離(2026-11-22。試作の全画面向けの位置では小さく見えた)。
-    // いちばん高い柱(8.4)でも、ほぼ枠の中に収まる
-    { name: '斜め', position: [21.3, 16, 24.5], target: [0, 1, 0] },
-    { name: '正面', position: [0, 11.2, 31.9], target: [0, 2, 0] },
-    { name: '真上', position: [0, 31.5, 0.01], target: [0, 4, 0] },
+    // 正方形に近い枠(縦横比 1.05)で、高さ 3.6 までの柱の範囲が枠の約97%に収まる距離(いちばん高い 5 でもほぼ枠の中)
+    { name: '斜め', position: [19.9, 14.5, 22.9], target: [0, 0.5, 0] },
+    { name: '正面', position: [0, 9.4, 30.7], target: [0, 0.5, 0] },
+    { name: '真上', position: [0, 26.9, 0.01], target: [0, 4, 0] },
   ];
 
   let host = null,
@@ -91,7 +91,6 @@
       say(failed);
       return false;
     }
-    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 1.25));
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.className = 'waterfall-canvas';
@@ -133,7 +132,7 @@
     light.position.set(-10, 24, 14);
     scene.add(light);
 
-    const cube = new THREE.BoxGeometry(0.52, 1, 0.52);
+    const cube = new THREE.BoxGeometry(0.66, 1, 0.66); // 柱の間隔 0.78 に対して太め(2026-11-22 に 0.52 から。スマホで細く見えた)
     const material = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.38,
@@ -154,7 +153,7 @@
             '#include <common>',
             'varying float vBarHeight;',
             'vec3 temperatureAtHeight(float y) {',
-            '  float x = clamp(y / 8.4, 0.0, 1.0);',
+            '  float x = clamp(y / ' + MAX_H.toFixed(1) + ', 0.0, 1.0);',
             '  vec3 c0 = vec3(0.055, 0.075, 0.58), c1 = vec3(0.035, 0.29, 0.98), c2 = vec3(0.04, 0.78, 0.98),',
             '       c3 = vec3(0.12, 0.84, 0.44), c4 = vec3(0.98, 0.88, 0.20), c5 = vec3(1.0, 0.43, 0.065), c6 = vec3(0.99, 0.065, 0.065);',
             '  float segment = min(5.9999, x * 6.0);',
@@ -223,7 +222,7 @@
     [0.99, 0.065, 0.065],
   ];
   function colorAt(height) {
-    const segment = Math.min(5.9999, Math.max(0, Math.min(1, height / 8.4)) * 6),
+    const segment = Math.min(5.9999, Math.max(0, Math.min(1, height / MAX_H)) * 6),
       i = Math.floor(segment);
     const t = segment - i,
       f = t * t * (3 - 2 * t),
@@ -284,6 +283,10 @@
     const width = renderer.domElement.clientWidth,
       height = renderer.domElement.clientHeight;
     if (!width || !height) return;
+    // 描く細かさ: 画面の細かさに合わせ、最大 2 倍、かつ約 100 万画素まで(2026-11-22。一律 1.25 倍ではスマホで粗かった)
+    renderer.setPixelRatio(
+      Math.min(root.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height))),
+    );
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
