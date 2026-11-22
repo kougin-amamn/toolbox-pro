@@ -21,7 +21,7 @@ if('mediaSession' in navigator){
  const actions={
   play:()=>{audio.play().catch(()=>{})},
   pause:()=>audio.pause(),
-  previoustrack:()=>prev(),
+  previoustrack:()=>$('prev').click(),
   nexttrack:()=>next(true),
   seekto:details=>{if(Number.isFinite(audio.duration)&&Number.isFinite(details.seekTime))audio.currentTime=Math.max(0,Math.min(audio.duration,details.seekTime))},
   seekbackward:details=>{audio.currentTime=Math.max(0,audio.currentTime-(details.seekOffset||10))},
