@@ -6,6 +6,7 @@
 
 ## 2026-11-22
 
+- 音楽プレイヤーの、保存した曲が次に開いた時に出ない不具合を直した。保存していない曲は起動時に消さず「再選択待ち」にし、ファイルを選び直すと元の曲に戻す([music-player-review.md](./music-player-review.md) の 6 章)。
 - 音楽プレイヤーを点検した([music-player-review.md](./music-player-review.md))。保存した曲が次に開いた時に出ない不具合(A-1)と、それを直すと保存していない曲の情報が消える不具合(A-2)は、同時に直す。
 - 文書を OKF(v0.2)の形にした。各文書の先頭に YAML、一覧は `index.md`、履歴はこの `log.md`。GitHub の入口として `README.md` を残す。ログの仕組みの設計書は、OKF で決まった名前 `log.md` とぶつかるため `design/log-system.md` にした。設計書の型は `design/template.md`、進め方は `workflow.md` に分けた。
 - smartools の文書から、Toolbox Pro でも使える物を移した。3D の設計の項目([design-3d.md](./design-3d.md)。一覧からリンクだけあって、ファイルが無かった)、この決定の履歴、許可のボタンの名前の決まり([ui.md](./ui.md))。smartools 固有のサービス・デザインのコンセプト(Material 3 Expressive など)と、smartools のツールの設計書は移さない。
