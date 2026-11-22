@@ -8,7 +8,7 @@ const send=(action,data={})=>{if(ready&&frame.contentWindow)frame.contentWindow.
 function selected(){return visualStyle===MusicVisualizer.labels.length-1&&!document.getElementById('visualizer').hidden}
 function syncVisibility(){
  active=selected();
- frame.hidden=!active;canvas.hidden=active;
+ frame.hidden=!active;canvas.hidden=active;document.getElementById('waterfallStatus').hidden=!active;
  document.getElementById('visualizerPalette').hidden=active||document.getElementById('visualizer').hidden;
  if(active&&current?.file&&loaded!==current.file)load(current);
  if(active)send('sync',{time:audio.currentTime,playing:!audio.paused});
