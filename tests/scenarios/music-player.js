@@ -2,6 +2,7 @@
    作った WAV を2曲読み込み、1曲だけ保存して読み込み直す。保存した曲は再生でき、保存していない曲は
    「再選択待ち」で残り、ファイルを選び直すと同じ曲(重複しない)に戻ることを確かめる。
    後半は、別のページで4曲を読み込み、イコライザの帯域の形と音量の下げ方、ミュート、シャッフル・リピートを確かめる。
+   最後に、3D ウォーターフォールを three.js の代わり(tests/stubs/fake-three.js)で確かめる(描いた回数・行・失敗の時の案内)。
    使い方: node tests/scenarios/music-player.js */
 const fs = require('fs');
 const os = require('os');
@@ -9,9 +10,9 @@ const path = require('path');
 const { launch, report, splitErrors } = require('../lib/harness');
 
 /* 2 秒のモノラルの WAV(周波数で中身を変える) */
-function makeWav(frequency) {
+function makeWav(frequency, seconds = 2) {
   const rate = 8000,
-    n = rate * 2,
+    n = rate * seconds,
     buffer = Buffer.alloc(44 + n * 2);
   buffer.write('RIFF', 0);
   buffer.writeUInt32LE(36 + n * 2, 4);
@@ -42,6 +43,8 @@ function makeWav(frequency) {
   fs.writeFileSync(unsavedFile, makeWav(550));
   fs.writeFileSync(otherFile, makeWav(660));
   fs.writeFileSync(path.join(dir, 'fourth.wav'), makeWav(770));
+  const longFile = path.join(dir, 'long.wav');
+  fs.writeFileSync(longFile, makeWav(330, 6));
   // 中身が同じで、名前と更新日時が違うコピー(ハッシュ値で同じファイルと分かる)
   const renamedUnsaved = path.join(dir, 'renamed-copy.wav');
   const renamedSaved = path.join(dir, 'saved-copy.wav');
@@ -51,7 +54,7 @@ function makeWav(frequency) {
   fs.utimesSync(renamedSaved, new Date('2020-01-01'), new Date('2020-01-01'));
 
   const problems = [];
-  const site = await launch();
+  const site = await launch(['--autoplay-policy=no-user-gesture-required']);
   try {
     const { page, logs } = await site.open('tools/music-player/music-player.html', { wait: 600 });
     const dialogs = [];
@@ -326,6 +329,121 @@ function makeWav(frequency) {
       problems.push('通常再生でキューが空の時: ' + JSON.stringify(normal));
 
     problems.push(...splitErrors(second.logs).real);
+
+    // 3D ウォーターフォール: 選ぶと three.js を読み、再生中だけ描き、止めると描かない
+    const third = await site.open('tools/music-player/music-player.html', {
+      wait: 600,
+      stubs: { 'three@0.170.0': 'fake-three.js' },
+    });
+    const p3 = third.page;
+    await p3.setInputFiles('#files', [longFile]);
+    await p3.waitForTimeout(500);
+    const choose3d = () =>
+      p3.evaluate(async () => {
+        view('now');
+        for (
+          let i = 0;
+          i < 20 &&
+          !document.getElementById('visualizerToggle').getAttribute('aria-label').includes('3D');
+          i++
+        )
+          document.getElementById('visualizerToggle').click();
+        await new Promise((r) => setTimeout(r, 300));
+        return {
+          label: document.getElementById('visualizerToggle').getAttribute('aria-label'),
+          canvas: !!document.querySelector('#waterfall canvas'),
+          flatHidden: document.getElementById('visualizerCanvas').hidden,
+          palette: document.getElementById('visualizerPalette').hidden,
+          camera: document.getElementById('waterfallCamera').hidden,
+          status: document.querySelector('.waterfall-status').textContent,
+        };
+      });
+    const chosen = await choose3d();
+    if (
+      !chosen.label.includes('3D') ||
+      !chosen.canvas ||
+      !chosen.flatHidden ||
+      !chosen.palette ||
+      chosen.camera
+    )
+      problems.push('3D の切り替え: ' + JSON.stringify(chosen));
+    const idle0 = await p3.evaluate(() => window.__threeRenders);
+    await p3.waitForTimeout(500);
+    const idle = (await p3.evaluate(() => window.__threeRenders)) - idle0;
+    if (idle > 0) problems.push('3D: 止まっている時に描いた: ' + idle);
+    await p3.evaluate(() => audio.play());
+    await p3.waitForTimeout(1500);
+    const playing = await p3.evaluate(() => ({
+      renders: window.__threeRenders,
+      rows: MusicWaterfall.rows,
+      time: audio.currentTime,
+    }));
+    if (playing.renders < 30 || playing.rows < 10)
+      problems.push('3D: 再生中に描かない・行が増えない: ' + JSON.stringify(playing));
+    await p3.evaluate(() => audio.pause());
+    await p3.waitForTimeout(200);
+    const paused0 = await p3.evaluate(() => window.__threeRenders);
+    await p3.waitForTimeout(500);
+    if ((await p3.evaluate(() => window.__threeRenders)) !== paused0)
+      problems.push('3D: 一時停止の後も描いている');
+    const view3d = await p3.evaluate(() => {
+      const before = window.__threeRenders;
+      document.getElementById('waterfallCamera').click();
+      return {
+        label: document.getElementById('waterfallCamera').getAttribute('aria-label'),
+        drew: window.__threeRenders - before,
+      };
+    });
+    if (!view3d.label.startsWith('視点：正面') || view3d.drew !== 1)
+      problems.push('3D の視点: ' + JSON.stringify(view3d));
+    const back = await p3.evaluate(() => {
+      document.getElementById('visualizerToggle').click();
+      return {
+        visualizer: document.getElementById('visualizer').hidden,
+        waterfall: document.getElementById('waterfall').hidden,
+      };
+    });
+    if (!back.visualizer || !back.waterfall)
+      problems.push('3D の次はアルバムアートに戻る: ' + JSON.stringify(back));
+    problems.push(...splitErrors(third.logs).real);
+
+    // WebGL が使えない時と、three.js を読めない時は、案内を出す(ほかの操作は続けられる)
+    for (const [name, opts, expected] of [
+      ['WebGL なし', { stubs: { 'three@0.170.0': 'fake-three.js' } }, 'WebGL'],
+      ['読み込めない', {}, '読み込めませんでした'],
+    ]) {
+      const fourth = await site.open('tools/music-player/music-player.html', {
+        wait: 400,
+        ...opts,
+      });
+      if (expected === 'WebGL') {
+        await fourth.page.addInitScript(() => {
+          window.__noWebGL = true;
+        });
+        await fourth.page.reload();
+        await fourth.page.waitForTimeout(400);
+      }
+      await fourth.page.setInputFiles('#files', [longFile]);
+      await fourth.page.waitForTimeout(300);
+      await fourth.page.evaluate(() => {
+        view('now');
+        for (
+          let i = 0;
+          i < 20 &&
+          !document.getElementById('visualizerToggle').getAttribute('aria-label').includes('3D');
+          i++
+        )
+          document.getElementById('visualizerToggle').click();
+      });
+      await fourth.page.waitForTimeout(500);
+      const text = await fourth.page.evaluate(
+        () => document.querySelector('.waterfall-status').textContent,
+      );
+      if (!text.includes(expected)) problems.push('3D ' + name + 'の案内: ' + text);
+      problems.push(
+        ...splitErrors(fourth.logs).real.filter((l) => !/3D を準備できませんでした/.test(l)),
+      );
+    }
   } catch (e) {
     problems.push(e.message);
   }

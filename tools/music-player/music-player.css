@@ -444,3 +444,7 @@ body.view-now #now>.art-toolbar #visualizerPalette:focus-visible{outline:2px sol
 /* 音量のポップアップの、値とミュートのボタン(2026-11-22) */
 .volume-status{display:flex;align-items:center;gap:6px}
 #muteToggle{min-height:40px}
+/* 3D ウォーターフォール(2026-11-22)。描く場所は 2D のキャンバスと同じ余白 */
+.visualizer canvas[hidden],.waterfall[hidden],.waterfall-status[hidden],body.view-now #now>.art-toolbar .camera-switch[hidden]{display:none!important}
+.waterfall{position:absolute;inset:0}
+.waterfall-status{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);margin:0;text-align:center;font-size:14px;line-height:1.6;color:var(--text)}

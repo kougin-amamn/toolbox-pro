@@ -1,0 +1,322 @@
+/* 3D ウォーターフォール(2026-11-22。docs/design/music-player.md の 2.3「3D」、docs/waterfall-prototype-review.md の案 A)。
+   ビジュアライザーの種類「3D」を選んだ時だけ three.js を読み込む。柱の高さは再生中の音(visualAnalyser)から取り、
+   一定の速さで奥へ流す(拍の同期は無し)。描くのは再生中の各フレームと、視点を変えた時・大きさが変わった時だけ。 */
+(function (root) {
+  'use strict';
+  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  const BANDS = 24,
+    ROWS = 24,
+    WIDTH = 18,
+    DEPTH = 18;
+  const MIN_HZ = 40,
+    MAX_HZ = 16000;
+  const BASE_H = 0.1,
+    SILENCE = 0.025,
+    MAX_H = 12 * 0.7;
+  const HISTORY = 2; // 秒。手前から奥まで流れる時間
+  const SLOT = HISTORY / (ROWS - 1);
+  const CAMERAS = [
+    { name: '斜め', position: [27, 21, 31] },
+    { name: '正面', position: [0, 13, 38] },
+    { name: '真上', position: [0, 42, 0.01] },
+  ];
+
+  let host = null,
+    status = null;
+  let THREE = null,
+    loading = null,
+    failed = '';
+  let renderer = null,
+    scene = null,
+    camera = null,
+    mesh = null,
+    dummy = null;
+  let cameraIndex = 0,
+    lost = false,
+    renders = 0,
+    resizeObserver = null;
+  const values = new Float32Array(BANDS * ROWS); // 行0 が最新
+  const times = new Float64Array(ROWS).fill(-1e6);
+  const spectrum = new Float32Array(BANDS);
+  const lowBins = new Uint16Array(BANDS),
+    highBins = new Uint16Array(BANDS);
+  let binsFor = '',
+    frequency = null,
+    lastSlot = -Infinity,
+    lastTime = -1,
+    lastTrack = null;
+
+  function say(text) {
+    if (!status) return;
+    status.textContent = text;
+    status.hidden = !text;
+  }
+
+  function load() {
+    if (THREE || failed) return Promise.resolve(!!THREE);
+    if (!loading) {
+      say('3D を読み込んでいます…');
+      loading = import(THREE_URL)
+        .then((module) => {
+          THREE = module;
+          return build();
+        })
+        .catch((e) => {
+          console.warn('3D を準備できませんでした', e);
+          failed = failed || '3D を読み込めませんでした(通信を確かめてください)';
+          say(failed);
+          return false;
+        });
+    }
+    return loading;
+  }
+
+  function build() {
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+    } catch (e) {
+      failed = 'この端末・ブラウザでは 3D 表示(WebGL)を使えません';
+      say(failed);
+      return false;
+    }
+    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 1.25));
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.className = 'waterfall-canvas';
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+    host.insertBefore(renderer.domElement, status);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      lost = true;
+      say('3D の描画が止まりました。戻るまで待つか、別の表示に切り替えてください');
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      lost = false;
+      say('');
+      draw();
+    });
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+    scene.add(new THREE.HemisphereLight(0x99bde8, 0x172133, 2.2));
+    const light = new THREE.DirectionalLight(0xffffff, 2);
+    light.position.set(-10, 24, 14);
+    scene.add(light);
+
+    const cube = new THREE.BoxGeometry(0.52, 1, 0.52);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.38,
+      metalness: 0.13,
+    });
+    // 柱の中の高さで色を決める(全部の柱で同じ目盛り)。藍・青・水色・緑・黄・橙・赤
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vBarHeight;')
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvBarHeight = max(0.0, (position.y + 0.5) * instanceMatrix[1][1]);',
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          [
+            '#include <common>',
+            'varying float vBarHeight;',
+            'vec3 temperatureAtHeight(float y) {',
+            '  float x = clamp(y / 8.4, 0.0, 1.0);',
+            '  vec3 c0 = vec3(0.055, 0.075, 0.58), c1 = vec3(0.035, 0.29, 0.98), c2 = vec3(0.04, 0.78, 0.98),',
+            '       c3 = vec3(0.12, 0.84, 0.44), c4 = vec3(0.98, 0.88, 0.20), c5 = vec3(1.0, 0.43, 0.065), c6 = vec3(0.99, 0.065, 0.065);',
+            '  float segment = min(5.9999, x * 6.0);',
+            '  float f = smoothstep(0.0, 1.0, fract(segment));',
+            '  if (segment < 1.0) return mix(c0, c1, f);',
+            '  if (segment < 2.0) return mix(c1, c2, f);',
+            '  if (segment < 3.0) return mix(c2, c3, f);',
+            '  if (segment < 4.0) return mix(c3, c4, f);',
+            '  if (segment < 5.0) return mix(c4, c5, f);',
+            '  return mix(c5, c6, f);',
+            '}',
+          ].join('\n'),
+        )
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\ndiffuseColor.rgb *= temperatureAtHeight(vBarHeight);',
+        );
+    };
+    mesh = new THREE.InstancedMesh(cube, material, BANDS * ROWS);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(mesh);
+
+    // 音が無い所でも見える、動かない土台
+    dummy = new THREE.Object3D();
+    const baseline = new THREE.InstancedMesh(
+      cube,
+      new THREE.MeshStandardMaterial({ color: 0x24415e, roughness: 0.65, metalness: 0.06 }),
+      BANDS * ROWS,
+    );
+    for (let r = 0; r < ROWS; r++)
+      for (let b = 0; b < BANDS; b++) {
+        dummy.position.set(
+          (b / (BANDS - 1) - 0.5) * WIDTH,
+          BASE_H / 2,
+          DEPTH / 2 - (r * DEPTH) / (ROWS - 1),
+        );
+        dummy.scale.set(1, BASE_H, 1);
+        dummy.updateMatrix();
+        baseline.setMatrixAt(r * BANDS + b, dummy.matrix);
+      }
+    baseline.instanceMatrix.needsUpdate = true;
+    scene.add(baseline);
+    const grid = new THREE.GridHelper(30, 15, 0x2a4968, 0x1c2a3d);
+    grid.position.y = -0.05;
+    scene.add(grid);
+
+    setCamera(cameraIndex);
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(host);
+    resize();
+    say('');
+    return true;
+  }
+
+  function setCamera(index) {
+    cameraIndex = index;
+    if (!camera) return;
+    camera.position.set(...CAMERAS[index].position);
+    camera.lookAt(0, 2, 0);
+  }
+
+  function resize() {
+    if (!renderer || !host) return;
+    const width = renderer.domElement.clientWidth,
+      height = renderer.domElement.clientHeight;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    draw();
+  }
+
+  // 40Hz〜16kHz を対数で24帯域に分ける
+  function prepareBins(analyser) {
+    const key = analyser.frequencyBinCount + '@' + analyser.context.sampleRate;
+    if (key === binsFor) return;
+    binsFor = key;
+    frequency = new Uint8Array(analyser.frequencyBinCount);
+    const hzPerBin = analyser.context.sampleRate / 2 / frequency.length;
+    for (let b = 0; b < BANDS; b++) {
+      const lo = MIN_HZ * Math.pow(MAX_HZ / MIN_HZ, b / BANDS);
+      const hi = MIN_HZ * Math.pow(MAX_HZ / MIN_HZ, (b + 1) / BANDS);
+      lowBins[b] = Math.min(frequency.length - 1, Math.floor(lo / hzPerBin));
+      highBins[b] = Math.min(frequency.length, Math.max(lowBins[b] + 1, Math.ceil(hi / hzPerBin)));
+    }
+  }
+
+  function reset() {
+    values.fill(0);
+    times.fill(-1e6);
+    lastSlot = -Infinity;
+  }
+
+  // 今の時刻までの行を足す。こま落ちで飛んだ行も、今の音で埋める(最大24行)
+  function capture(analyser, time) {
+    const slot = Math.floor(time / SLOT);
+    if (slot <= lastSlot) return;
+    prepareBins(analyser);
+    analyser.getByteFrequencyData(frequency);
+    for (let b = 0; b < BANDS; b++) {
+      let sum = 0;
+      for (let k = lowBins[b]; k < highBins[b]; k++) sum += frequency[k];
+      spectrum[b] = Math.min(1, Math.pow(sum / (highBins[b] - lowBins[b]) / 255, 1.45));
+    }
+    for (let i = Math.max(lastSlot + 1, slot - ROWS + 1); i <= slot; i++) {
+      values.copyWithin(BANDS, 0, BANDS * (ROWS - 1));
+      times.copyWithin(1, 0, ROWS - 1);
+      values.set(spectrum, 0);
+      times[0] = i * SLOT;
+    }
+    lastSlot = slot;
+  }
+
+  function draw() {
+    if (!renderer || lost || !host || host.hidden) return;
+    let index = 0;
+    for (let row = 0; row < ROWS; row++) {
+      const age = lastTime - times[row];
+      const visible = age >= 0 && age <= HISTORY;
+      const z = DEPTH / 2 - (age / HISTORY) * DEPTH;
+      for (let band = 0; band < BANDS; band++) {
+        const value = values[row * BANDS + band],
+          active = visible && value > SILENCE;
+        const h = active ? Math.max(BASE_H, value * MAX_H) : 0;
+        dummy.position.set((band / (BANDS - 1) - 0.5) * WIDTH, h / 2, z);
+        dummy.scale.set(active ? 1 : 0, h, active ? 1 : 0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index++, dummy.matrix);
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    renderer.render(scene, camera);
+    renders++;
+  }
+
+  root.MusicWaterfall = {
+    label: '3D',
+    cameraNames: CAMERAS.map((c) => c.name),
+    // 3D の表示を始める。読み込みが終わると、止まっている時も一度描く
+    show(element) {
+      host = element;
+      status = host.querySelector('.waterfall-status');
+      host.hidden = false;
+      if (failed) {
+        say(failed);
+        return Promise.resolve(false);
+      }
+      return load().then((ok) => {
+        if (ok) resize();
+        return ok;
+      });
+    },
+    hide() {
+      if (host) host.hidden = true;
+    },
+    // 再生中のフレームごとに呼ぶ。曲が替わった・時刻が戻った・飛んだ時は空にする
+    frame(analyser, time, track) {
+      if (!renderer || !analyser) return;
+      if (track !== lastTrack || time < lastTime - 0.05 || time > lastTime + HISTORY) reset();
+      lastTrack = track;
+      capture(analyser, time);
+      lastTime = time;
+      draw();
+    },
+    message(text) {
+      say(text);
+    },
+    nextCamera() {
+      setCamera((cameraIndex + 1) % CAMERAS.length);
+      draw();
+      return CAMERAS[cameraIndex].name;
+    },
+    get cameraName() {
+      return CAMERAS[cameraIndex].name;
+    },
+    get ready() {
+      return !!renderer;
+    },
+    get renders() {
+      return renders;
+    },
+    get rows() {
+      return [...times].filter((t) => lastTime - t >= 0 && lastTime - t <= HISTORY).length;
+    },
+    dispose() {
+      resizeObserver?.disconnect();
+      renderer?.dispose();
+    },
+  };
+  root.addEventListener('pagehide', () => root.MusicWaterfall.dispose());
+})(window);
