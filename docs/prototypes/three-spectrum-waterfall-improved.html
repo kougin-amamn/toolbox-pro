@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Spectrum Waterfall — Prototype (improved)</title>
+<!--
+  元: three-spectrum-waterfall-offline-smooth.html。改善の理由と測った数字は docs/waterfall-prototype-review.md。
+  主な違い:
+  - 止まっている時(一時停止中で、カメラも動いていない時)は描かない
+  - 柱の高さは再生中の音(AnalyserNode、40Hz〜16kHz の対数の24帯域)から取る。解析を待たずに、すぐ動く
+  - 事前解析は拍の位置だけ。OfflineAudioContext で 8kHz にデコードし(メモリ約1/5)、帯域ごとの表は持たない
+  - 拍は前の拍の 0.9〜1.1 倍だけを探す。BPM は全部の拍に直線を当てはめて求め、「約」を付けて整数で出す。精度の低い拍子の推定は出さない
+  - 遅いテンポでも行が埋まるよう、拍をいくつに分けるかを流す時間から決める
+  - WebGL が使えない時・描画の環境が失われた時の案内。「動きを減らす」設定では流れる速さを揺らさない
+-->
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#090d16;color:#eef3ff}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden}
+#stage{position:fixed;inset:0}
+canvas{display:block}
+.panel{position:fixed;z-index:2;top:16px;left:16px;right:16px;max-width:490px;background:#101827e8;border:1px solid #ffffff22;border-radius:18px;padding:16px;backdrop-filter:blur(14px);box-shadow:0 12px 45px #0006}
+.heading{font-size:16px;font-weight:750;letter-spacing:.02em;margin-bottom:6px}
+.sub{font-size:12px;color:#aab8d1;margin-bottom:14px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.file{font:inherit;font-size:13px;color:#eef3ff;background:#26334b;border:1px solid #ffffff24;border-radius:10px;padding:9px 12px;cursor:pointer;min-height:40px}
+button:hover,.file:hover{background:#354762}
+button:focus-visible,.file:focus-within{outline:2px solid #71d5e4;outline-offset:2px}
+button.active{background:#346d8d;border-color:#71d5e4}
+button:disabled{opacity:.5;cursor:default}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#c3cee1}
+.status{font-size:12px;color:#aebfd8;margin-top:11px;min-height:17px}
+.legend{position:fixed;right:20px;bottom:20px;z-index:2;color:#b9c9df;font-size:12px;text-align:right;line-height:1.8;pointer-events:none;text-shadow:0 1px 5px #000}
+.pill{display:inline-block;padding:2px 7px;border:1px solid #ffffff30;border-radius:7px;background:#101827aa}
+.bottom{position:fixed;left:20px;bottom:20px;z-index:2;color:#92a6c3;font-size:11px;pointer-events:none}
+@media(max-width:600px){.panel{top:8px;left:8px;right:8px;padding:12px}.heading{font-size:14px}.sub{margin-bottom:10px}.controls{gap:5px}button,.file{padding:8px;font-size:12px}.legend{bottom:12px;right:12px}.bottom{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<section class="panel">
+  <div class="heading">3D SPECTRUM WATERFALL</div>
+  <div class="sub">24帯域(40Hz〜16kHz)・高さで色が変わる柱・止まっている時は描かない</div>
+  <div class="controls">
+    <label class="file">♪ 音楽を選択<input id="file" type="file" accept="audio/*"></label>
+    <button id="play" type="button" disabled>再生</button>
+    <button id="demo" type="button" aria-pressed="false">デモ表示</button>
+  </div>
+  <div class="line"><span>カメラ</span>
+    <button type="button" data-camera="oblique" class="active">斜め</button>
+    <button type="button" data-camera="front">正面</button>
+    <button type="button" data-camera="top">真上</button>
+    <button type="button" id="reset">初期化</button>
+  </div>
+  <div class="line"><span>流速</span>
+    <button type="button" id="slow" class="active">遅い</button>
+    <button type="button" id="fast">速い</button>
+    <output id="historyLabel">履歴 約2.0秒</output>
+  </div>
+  <div class="line"><span>拍の解析</span><output id="beatLabel">未解析</output></div>
+  <div class="line"><span>BPM</span><strong id="bpmValue">—</strong><span>拍位置</span><output id="beatPosition">—</output><span>次の拍</span><output id="nextBeat">—</output></div>
+  <div class="status" id="status" role="status">音楽を選択するか、デモ表示を押してください。</div>
+</section>
+<div class="legend"><span class="pill">横：周波数</span>　<span class="pill">奥：時間</span><div>ドラッグ：回転　スクロール：拡大縮小</div></div>
+<div class="bottom">Standalone Three.js prototype · 音声は外部へ送信しません</div>
+<audio id="audio" preload="metadata"></audio>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const $ = (id) => document.getElementById(id);
+const audio = $('audio');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const say = (text) => { $('status').textContent = text; };
+
+/* ---------- 定数 ---------- */
+const BANDS = 24, ROWS = 24, WIDTH = 18, DEPTH = 18;
+const MIN_HZ = 40, MAX_HZ = 16000;          // 表示する周波数の範囲(対数で24等分)
+const BASE_H = 0.1, SILENCE = 0.025, MAX_H = 12 * 0.7;
+const CONFIDENT = 0.22;                    // これ未満の拍の解析は使わず、一定の速さで流す
+const ANALYSIS_RATE = 8000;                // 拍の解析は 8kHz で行う
+
+/* ---------- 描画の準備(WebGL が使えなければ案内して止める) ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
+} catch (e) {
+  renderer = null;
+}
+if (!renderer) {
+  say('この端末・ブラウザでは 3D 表示(WebGL)を使えません。');
+  document.querySelectorAll('button,input').forEach((el) => { el.disabled = true; });
+  throw new Error('WebGL unavailable');
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+$('stage').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090d16);
+scene.fog = new THREE.FogExp2(0x090d16, 0.018);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 300);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.07;
+orbit.minDistance = 10;
+orbit.maxDistance = 95;
+orbit.target.set(0, 2, 0);
+scene.add(new THREE.HemisphereLight(0x99bde8, 0x172133, 2.2));
+const light = new THREE.DirectionalLight(0xffffff, 2);
+light.position.set(-10, 24, 14);
+scene.add(light);
+
+const cube = new THREE.BoxGeometry(0.52, 1, 0.52);
+const material = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.38, metalness: 0.13});
+const mesh = new THREE.InstancedMesh(cube, material, BANDS * ROWS);
+mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(mesh);
+
+// 音が無い所でも見える、動かない土台
+const baseline = new THREE.InstancedMesh(cube, new THREE.MeshStandardMaterial({color: 0x24415e, roughness: 0.65, metalness: 0.06}), BANDS * ROWS);
+const dummy = new THREE.Object3D();
+for (let r = 0; r < ROWS; r++) for (let b = 0; b < BANDS; b++) {
+  dummy.position.set((b / (BANDS - 1) - 0.5) * WIDTH, BASE_H / 2, DEPTH / 2 - (r * DEPTH) / (ROWS - 1));
+  dummy.scale.set(1, BASE_H, 1);
+  dummy.updateMatrix();
+  baseline.setMatrixAt(r * BANDS + b, dummy.matrix);
+}
+baseline.instanceMatrix.needsUpdate = true;
+scene.add(baseline);
+
+// 柱の中の高さで色を決める(全部の柱で同じ目盛り)。藍・青・水色・緑・黄・橙・赤
+material.onBeforeCompile = (shader) => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vBarHeight;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBarHeight = max(0.0, (position.y + 0.5) * instanceMatrix[1][1]);');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+varying float vBarHeight;
+vec3 temperatureAtHeight(float y) {
+  float x = clamp(y / 8.4, 0.0, 1.0);
+  vec3 c0 = vec3(0.055, 0.075, 0.58), c1 = vec3(0.035, 0.29, 0.98), c2 = vec3(0.04, 0.78, 0.98),
+       c3 = vec3(0.12, 0.84, 0.44), c4 = vec3(0.98, 0.88, 0.20), c5 = vec3(1.0, 0.43, 0.065), c6 = vec3(0.99, 0.065, 0.065);
+  float segment = min(5.9999, x * 6.0);
+  float f = smoothstep(0.0, 1.0, fract(segment));
+  if (segment < 1.0) return mix(c0, c1, f);
+  if (segment < 2.0) return mix(c1, c2, f);
+  if (segment < 3.0) return mix(c2, c3, f);
+  if (segment < 4.0) return mix(c3, c4, f);
+  if (segment < 5.0) return mix(c4, c5, f);
+  return mix(c5, c6, f);
+}`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= temperatureAtHeight(vBarHeight);');
+};
+
+const grid = new THREE.GridHelper(30, 15, 0x2a4968, 0x1c2a3d);
+grid.position.y = -0.05;
+scene.add(grid);
+scene.add(new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-WIDTH / 2, 0, DEPTH / 2), new THREE.Vector3(WIDTH / 2, 0, DEPTH / 2), new THREE.Vector3(WIDTH / 2, 0, -DEPTH / 2)]),
+  new THREE.LineBasicMaterial({color: 0x44647d, transparent: true, opacity: 0.45}),
+));
+
+/* ---------- 状態 ---------- */
+let historySeconds = 2;
+let demo = false, demoClock = 0;
+let context = null, analyser = null, frequency = null;
+let objectUrl = null;
+let analysis = null, analysisSerial = 0;   // {bpm, period, beats, confidence}
+let dirty = true, lost = false, renders = 0;
+const lowBins = new Uint16Array(BANDS), highBins = new Uint16Array(BANDS);
+const spectrum = new Float32Array(BANDS);
+const values = new Float32Array(BANDS * ROWS);   // 行0 が最新
+const times = new Float64Array(ROWS).fill(-1e6);
+let lastSlot = -Infinity, clock = 0;
+
+/* ---------- カメラ・流速 ---------- */
+function setCamera(mode) {
+  const targets = {oblique: [27, 21, 31], front: [0, 13, 38], top: [0, 42, 0.01]};
+  camera.position.set(...targets[mode]);
+  orbit.target.set(0, 2, 0);
+  orbit.update();
+  document.querySelectorAll('[data-camera]').forEach((b) => b.classList.toggle('active', b.dataset.camera === mode));
+  dirty = true;
+}
+setCamera('oblique');
+document.querySelectorAll('[data-camera]').forEach((b) => { b.onclick = () => setCamera(b.dataset.camera); });
+$('reset').onclick = () => setCamera('oblique');
+function setSpeed(mode) {
+  historySeconds = mode === 'slow' ? 2 : 0.8;
+  $('slow').classList.toggle('active', mode === 'slow');
+  $('fast').classList.toggle('active', mode === 'fast');
+  $('historyLabel').textContent = '履歴 約' + historySeconds.toFixed(1) + '秒';
+  resetMotion();
+}
+$('slow').onclick = () => setSpeed('slow');
+$('fast').onclick = () => setSpeed('fast');
+
+/* ---------- 再生中の音の解析(柱の高さ) ---------- */
+function initAudio() {
+  if (context) return;
+  context = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = context.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.72;
+  frequency = new Uint8Array(analyser.frequencyBinCount);
+  const hzPerBin = context.sampleRate / 2 / frequency.length;
+  for (let b = 0; b < BANDS; b++) {
+    const lo = MIN_HZ * Math.pow(MAX_HZ / MIN_HZ, b / BANDS);
+    const hi = MIN_HZ * Math.pow(MAX_HZ / MIN_HZ, (b + 1) / BANDS);
+    lowBins[b] = Math.min(frequency.length - 1, Math.floor(lo / hzPerBin));
+    highBins[b] = Math.min(frequency.length, Math.max(lowBins[b] + 1, Math.ceil(hi / hzPerBin)));
+  }
+  const source = context.createMediaElementSource(audio);
+  source.connect(analyser);
+  analyser.connect(context.destination);
+}
+function readLiveSpectrum() {
+  analyser.getByteFrequencyData(frequency);
+  for (let b = 0; b < BANDS; b++) {
+    let sum = 0;
+    for (let k = lowBins[b]; k < highBins[b]; k++) sum += frequency[k];
+    spectrum[b] = Math.min(1, Math.pow(sum / (highBins[b] - lowBins[b]) / 255, 1.45));
+  }
+}
+function readDemoSpectrum(t) {
+  for (let b = 0; b < BANDS; b++) {
+    const x = b / BANDS, pulse = Math.pow(Math.max(0, Math.cos(t * 2 * Math.PI * 2)), 6);
+    spectrum[b] = Math.min(1, Math.max(0, Math.exp(-x * 11) * (0.24 + pulse * 0.72) + Math.exp(-Math.pow((x - 0.3) / 0.15, 2)) * (0.24 + 0.2 * Math.sin(t * 3 + x * 17))));
+  }
+}
+
+/* ---------- 拍の解析(事前。拍の位置だけ) ----------
+   Ellis (2007) に倣う: スペクトルの増え方 → テンポの自己相関(120 BPM 中心の事前分布) → 動的計画法で拍の列。
+   倍・半分のテンポの取り違えは直していない(docs/waterfall-prototype-review.md)。 */
+async function decodeForAnalysis(file) {
+  // 8kHz で開けない端末では、高いレートで開いて下で間引く(未検証の端末向けの逃げ道)。
+  // デコードに渡したデータは使えなくなるので、試すたびにファイルを読み直す(コピーを持たない方がメモリが少ない)
+  for (const rate of [ANALYSIS_RATE, 22050, 44100]) {
+    try {
+      const offline = new OfflineAudioContext(1, 1, rate);
+      return await offline.decodeAudioData(await file.arrayBuffer());
+    } catch (e) { /* 次のレートを試す */ }
+  }
+  throw new Error('decode failed');
+}
+const FFT_N = 256, HOP = 80, FRAME_SECONDS = HOP / ANALYSIS_RATE;
+const hann = Float32Array.from({length: FFT_N}, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (FFT_N - 1)));
+const twiddleCos = new Float64Array(FFT_N / 2), twiddleSin = new Float64Array(FFT_N / 2);
+for (let i = 0; i < FFT_N / 2; i++) { twiddleCos[i] = Math.cos((-2 * Math.PI * i) / FFT_N); twiddleSin[i] = Math.sin((-2 * Math.PI * i) / FFT_N); }
+function fft(re, im) {
+  for (let i = 1, j = 0; i < FFT_N; i++) {
+    let bit = FFT_N >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let v = re[i]; re[i] = re[j]; re[j] = v; v = im[i]; im[i] = im[j]; im[j] = v; }
+  }
+  for (let len = 2; len <= FFT_N; len <<= 1) {
+    const step = FFT_N / len;
+    for (let i = 0; i < FFT_N; i += len) for (let j = 0; j < len / 2; j++) {
+      const co = twiddleCos[j * step], si = twiddleSin[j * step], u = i + j, v = u + len / 2;
+      const tr = re[v] * co - im[v] * si, ti = re[v] * si + im[v] * co;
+      re[v] = re[u] - tr; im[v] = im[u] - ti; re[u] += tr; im[u] += ti;
+    }
+  }
+}
+async function analyzeBeats(file) {
+  const buffer = await decodeForAnalysis(file);
+  const channels = buffer.numberOfChannels, sr = buffer.sampleRate;
+  const sources = Array.from({length: channels}, (_, i) => buffer.getChannelData(i));
+  const total = Math.ceil(buffer.duration / FRAME_SECONDS);
+  const onset = new Float32Array(total), prev = new Float32Array(24), bands = new Float32Array(24);
+  const re = new Float64Array(FFT_N), im = new Float64Array(FFT_N);
+  const bandIndex = new Uint8Array(FFT_N / 2);
+  for (let k = 1; k < FFT_N / 2; k++) {
+    const hz = (k * ANALYSIS_RATE) / FFT_N, mel = 2595 * Math.log10(1 + hz / 700);
+    bandIndex[k] = Math.min(23, Math.floor((mel / (2595 * Math.log10(1 + 4000 / 700))) * 24));
+  }
+  for (let f = 0; f < total; f++) {
+    const base = Math.round((f * HOP * sr) / ANALYSIS_RATE);
+    for (let i = 0; i < FFT_N; i++) {
+      const at = base + Math.round((i * sr) / ANALYSIS_RATE);
+      let v = 0;
+      if (at < buffer.length) for (let c = 0; c < channels; c++) v += sources[c][at] / channels;
+      re[i] = v * hann[i]; im[i] = 0;
+    }
+    fft(re, im);
+    bands.fill(0);
+    for (let k = 1; k < FFT_N / 2; k++) bands[bandIndex[k]] += Math.hypot(re[k], im[k]);
+    let flux = 0;
+    for (let b = 0; b < 24; b++) { const log = Math.log1p(bands[b]); flux += Math.max(0, log - prev[b]); prev[b] = log; }
+    onset[f] = flux;
+    if (f % 1500 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  // ゆっくり変わる底を引き、標準偏差でそろえる
+  let floor = 0, mean = 0;
+  for (let i = 0; i < total; i++) { floor += 0.012 * (onset[i] - floor); onset[i] = Math.max(0, onset[i] - floor); mean += onset[i]; }
+  mean /= Math.max(1, total);
+  let variance = 0;
+  for (let i = 0; i < total; i++) variance += (onset[i] - mean) ** 2;
+  const std = Math.sqrt(variance / Math.max(1, total)) || 1;
+  for (let i = 0; i < total; i++) onset[i] /= std;
+  // テンポ(60〜180 BPM)
+  let bestLag = 50, bestScore = -Infinity;
+  const stride = Math.max(1, Math.floor(total / 15000));
+  for (let lag = 33; lag <= 100; lag++) {
+    let sum = 0, norm = 0;
+    for (let i = lag; i < total; i += stride) { sum += onset[i] * onset[i - lag]; norm += onset[i] * onset[i]; }
+    const prior = Math.exp(-0.5 * (Math.log2((lag * FRAME_SECONDS) / 0.5) / 0.9) ** 2);
+    const score = (prior * sum) / Math.max(1e-9, norm);
+    if (score > bestScore) { bestScore = score; bestLag = lag; }
+  }
+  // 拍の列(動的計画法)
+  const dp = new Float32Array(total), back = new Int32Array(total).fill(-1);
+  let terminal = 0, terminalScore = -Infinity;
+  // 前の拍の 0.9〜1.1 倍だけを探す(元は 0.5〜2 倍。広いと裏拍を拍と取り違え、拍が増えた)
+  const minStep = Math.max(1, Math.round(bestLag * 0.9)), maxStep = Math.round(bestLag * 1.1);
+  for (let t = 0; t < total; t++) {
+    let best = 0, pred = -1;
+    for (let step = minStep; step <= maxStep; step++) {
+      const j = t - step;
+      if (j < 0) break;
+      const score = dp[j] - 6 * Math.log(step / bestLag) ** 2;
+      if (score > best) { best = score; pred = j; }
+    }
+    dp[t] = onset[t] + best; back[t] = pred;
+    if (t >= total - bestLag * 2 && dp[t] > terminalScore) { terminalScore = dp[t]; terminal = t; }
+    if (t % 20000 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  const beats = [];
+  for (let at = terminal; at >= 0; at = back[at]) beats.push(at * FRAME_SECONDS);
+  beats.reverse();
+  // BPM は、全部の拍に直線を当てはめた傾きから(1拍ずつの間隔は 10ms 刻みなので、そのままでは 96 が 96.8 になる)
+  let period = bestLag * FRAME_SECONDS;
+  if (beats.length > 2) {
+    const n = beats.length;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    beats.forEach((y, i) => { sx += i; sy += y; sxx += i * i; sxy += i * y; });
+    period = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  }
+  const confidence = Math.max(0, Math.min(1, (bestScore - 0.09) * 3));
+  return {bpm: 60 / period, period, beats, confidence};
+}
+function showAnalysis(state) {
+  const ok = analysis && analysis.confidence >= CONFIDENT;
+  $('bpmValue').textContent = ok ? '約 ' + Math.round(analysis.bpm) : '—';
+  $('beatLabel').textContent = {
+    none: '未解析',
+    busy: '解析中(その間は一定の速さで流す)',
+    failed: '解析できない・一定の速さで流す',
+    done: ok ? '解析済み・拍に合わせて流す' + (reduceMotion.matches ? '(動きを減らす設定のため、速さは揺らさない)' : '') : '拍がはっきりしない・一定の速さで流す',
+  }[state];
+}
+
+/* ---------- 行の時刻(スロット) ----------
+   拍に合わせる時は、1拍を division 個に分けた時刻に行を置く。division は、流す時間に24行が収まる数。
+   拍に合わせない時は、流す時間を 23 等分した一定の間隔。 */
+function beatGrid() {
+  if (demo) return {period: 0.5, beats: null, anchor: 0, confidence: 1};
+  if (analysis && analysis.confidence >= CONFIDENT && analysis.beats.length > 1) return {period: analysis.period, beats: analysis.beats, anchor: analysis.beats[0], confidence: analysis.confidence};
+  return null;
+}
+function division(grid) { return Math.max(1, Math.ceil(grid.period / (historySeconds / (ROWS - 1)))); }
+function slotTime(i) {
+  const grid = beatGrid();
+  if (!grid) return (i * historySeconds) / (ROWS - 1);
+  const d = division(grid);
+  if (!grid.beats) return (i * grid.period) / d;
+  const beats = grid.beats, b = Math.floor(i / d), fraction = (i - b * d) / d;
+  if (b < 0) return beats[0] + (i * grid.period) / d;
+  if (b >= beats.length - 1) return beats[beats.length - 1] + ((i - (beats.length - 1) * d) * grid.period) / d;
+  return beats[b] + (beats[b + 1] - beats[b]) * fraction;
+}
+function slotAt(t) {
+  const grid = beatGrid();
+  if (!grid) return Math.floor(t / (historySeconds / (ROWS - 1)));
+  const d = division(grid);
+  if (!grid.beats) return Math.floor((t / grid.period) * d);
+  const beats = grid.beats;
+  if (t < beats[0]) return Math.floor(((t - beats[0]) / grid.period) * d);
+  let lo = 0, hi = beats.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (beats[mid] <= t) lo = mid + 1; else hi = mid; }
+  const b = lo - 1;
+  if (b >= beats.length - 1) return (beats.length - 1) * d + Math.floor(((t - beats[b]) / grid.period) * d);
+  return b * d + Math.min(d - 1, Math.floor(((t - beats[b]) / (beats[b + 1] - beats[b])) * d));
+}
+// 流れた距離。拍に合わせる時は、拍ごとに速さを少し揺らす(積分した形なので、こま落ちしても位置が飛ばない)
+function distanceAt(t) {
+  const base = (ROWS - 1) / historySeconds, grid = beatGrid();
+  if (!grid || reduceMotion.matches) return base * t;
+  const amplitude = 0.2 * Math.min(1, grid.confidence), omega = (2 * Math.PI) / grid.period;
+  return base * (t + (amplitude / omega) * (Math.sin(omega * (t - grid.anchor)) - Math.sin(-omega * grid.anchor)));
+}
+function resetMotion() {
+  values.fill(0);
+  times.fill(-1e6);
+  lastSlot = -Infinity;
+  demoClock = 0;
+  dirty = true;
+}
+// 今の時刻までのスロットに行を足す。こま落ちで飛んだスロットも、今の音で埋める(最大24行)
+function capture(t) {
+  const slot = slotAt(t);
+  if (slot <= lastSlot) return;
+  const from = Math.max(lastSlot + 1, slot - ROWS + 1);
+  if (!demo) readLiveSpectrum();
+  for (let i = from; i <= slot; i++) {
+    const at = slotTime(i);
+    if (demo) readDemoSpectrum(at);
+    values.copyWithin(BANDS, 0, BANDS * (ROWS - 1));
+    times.copyWithin(1, 0, ROWS - 1);
+    values.set(spectrum, 0);
+    times[0] = at;
+  }
+  lastSlot = slot;
+}
+function updateMesh() {
+  const base = (ROWS - 1) / historySeconds;
+  let index = 0;
+  for (let row = 0; row < ROWS; row++) {
+    const age = clock - times[row];
+    const visible = age >= 0 && age <= historySeconds;
+    const z = DEPTH / 2 - ((distanceAt(clock) - distanceAt(times[row])) / (base * historySeconds)) * DEPTH;
+    for (let band = 0; band < BANDS; band++) {
+      const value = values[row * BANDS + band], active = visible && value > SILENCE;
+      const h = active ? Math.max(BASE_H, value * MAX_H) : 0;
+      dummy.position.set((band / (BANDS - 1) - 0.5) * WIDTH, h / 2, z);
+      dummy.scale.set(active ? 1 : 0, h, active ? 1 : 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index++, dummy.matrix);
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+function updateBeatReadout(t) {
+  const grid = beatGrid();
+  if (!grid) { $('beatPosition').textContent = '—'; $('nextBeat').textContent = '—'; return; }
+  const d = division(grid), beat = Math.floor(slotAt(t) / d);
+  const start = slotTime(beat * d), next = slotTime((beat + 1) * d);
+  $('beatPosition').textContent = `${Math.max(0, beat + 1)}拍目 / ${start.toFixed(2)}秒`;
+  $('nextBeat').textContent = Math.max(0, next - t).toFixed(2) + '秒後';
+}
+
+/* ---------- 操作 ---------- */
+$('file').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const serial = ++analysisSerial;
+  audio.pause();
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = URL.createObjectURL(file);
+  audio.src = objectUrl;
+  audio.load();
+  setDemo(false);
+  analysis = null;
+  resetMotion();
+  $('play').disabled = false;   // 解析を待たずに再生できる(高さは再生中の音から取るため)
+  showAnalysis('busy');
+  say(file.name + ' — 再生できます。拍を解析しています…');
+  try {
+    const result = await analyzeBeats(file);
+    if (serial !== analysisSerial) return;
+    analysis = result;
+    resetMotion();              // 行の並べ方が変わるので、いったん空にする
+    showAnalysis('done');
+    say(file.name + ' — 拍の解析が終わりました');
+  } catch (err) {
+    if (serial !== analysisSerial) return;
+    showAnalysis('failed');
+    say(file.name + ' — 拍を解析できませんでした。一定の速さで流します');
+  }
+};
+$('play').onclick = async () => {
+  try {
+    initAudio();
+    await context.resume();
+    if (audio.paused) { setDemo(false); await audio.play(); } else audio.pause();
+  } catch (e) {
+    say('再生できません: ' + e.message);
+  }
+};
+audio.onplay = () => { $('play').textContent = '一時停止'; };
+audio.onpause = audio.onended = () => { $('play').textContent = '再生'; dirty = true; };
+audio.onseeked = resetMotion;
+function setDemo(on) {
+  demo = on;
+  $('demo').classList.toggle('active', on);
+  $('demo').setAttribute('aria-pressed', String(on));
+  if (on) { audio.pause(); $('bpmValue').textContent = '120(デモ)'; $('beatLabel').textContent = 'デモ'; }
+  else showAnalysis(analysis ? 'done' : 'none');
+  resetMotion();
+}
+$('demo').onclick = () => { setDemo(!demo); say(demo ? 'デモ:120 BPM で固定' : 'デモ停止'); };
+
+/* ---------- 描画のループ ----------
+   描くのは、流れている時(再生中・デモ)、カメラが動いている時(減衰の間も)、表示が変わった時だけ */
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  lost = true;
+  say('描画が止まりました(端末の描画の資源が失われました)。戻るまで待つか、ページを開き直してください。');
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => { lost = false; dirty = true; say('描画が戻りました'); });
+orbit.addEventListener('change', () => { dirty = true; });
+let last = performance.now(), lastReadout = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.06, (now - last) / 1000);
+  last = now;
+  if (lost) return;
+  const flowing = demo || !audio.paused;
+  if (flowing) {
+    if (demo) demoClock += dt;
+    clock = demo ? demoClock : audio.currentTime;
+    capture(clock);
+    dirty = true;
+    if (now - lastReadout > 250) { lastReadout = now; updateBeatReadout(clock); }
+  }
+  const moving = orbit.update();
+  if (dirty || moving) {
+    updateMesh();
+    renderer.render(scene, camera);
+    renders++;
+    dirty = false;
+  }
+}
+requestAnimationFrame(animate);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  dirty = true;
+});
+reduceMotion.addEventListener?.('change', () => { if (analysis) showAnalysis('done'); dirty = true; });
+addEventListener('pagehide', () => {
+  audio.pause();
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  context?.close();
+  renderer.dispose();
+});
+// 確かめる用(?debug): 描いた回数と、行の時刻
+if (new URLSearchParams(location.search).has('debug')) window.waterfallDebug = {get renders() { return renders; }, get times() { return [...times]; }, get analysis() { return analysis; }, slotTime, slotAt, analyzeBeats};
+</script>
+</body>
+</html>
