@@ -597,6 +597,16 @@ function makeRichWav(seconds = 6) {
       const r1 = window.__threeRenders;
       await new Promise((r) => setTimeout(r, 400));
       const idle = window.__threeRenders - r1;
+      // ドラッグで回すと、線を作り直さずに描く
+      const r2 = window.__threeRenders;
+      window.__orbit.emit('start');
+      window.__orbit.emit('change');
+      window.__orbit.emit('end');
+      const dragged = {
+        orbit: MusicWaveGrid.orbit,
+        drew: window.__threeRenders - r2,
+        touch: getComputedStyle(document.querySelector('#waveGrid canvas')).touchAction,
+      };
       document.getElementById('waterfallCamera').click();
       const camera = document.getElementById('waterfallCamera').getAttribute('aria-label');
       toggle.click();
@@ -604,7 +614,7 @@ function makeRichWav(seconds = 6) {
         visualizer: document.getElementById('visualizer').hidden,
         grid: document.getElementById('waveGrid').hidden,
       };
-      return { label, shown, playing, idle, camera, back };
+      return { label, shown, playing, idle, dragged, camera, back };
     });
     if (
       !grid.label.includes('3D グリッド') ||
@@ -627,6 +637,8 @@ function makeRichWav(seconds = 6) {
     )
       problems.push('3D グリッドの再生中: ' + JSON.stringify(grid.playing));
     if (grid.idle > 0) problems.push('3D グリッド: 止まっている時に描いた: ' + grid.idle);
+    if (!grid.dragged.orbit || grid.dragged.drew !== 1 || grid.dragged.touch !== 'none')
+      problems.push('3D グリッドのドラッグ: ' + JSON.stringify(grid.dragged));
     if (!grid.camera.startsWith('視点：正面')) problems.push('3D グリッドの視点: ' + grid.camera);
     if (!grid.back.visualizer || !grid.back.grid)
       problems.push('3D グリッドの次はアルバムアートに戻る: ' + JSON.stringify(grid.back));

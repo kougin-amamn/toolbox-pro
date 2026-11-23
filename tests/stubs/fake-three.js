@@ -125,6 +125,7 @@ export class Vector2 {
 export class OrthographicCamera {
   constructor() {
     this.position = new Vec();
+    this.zoom = 1;
   }
   lookAt() {}
   updateProjectionMatrix() {}
@@ -180,3 +181,23 @@ export class EffectComposer {
 export class RenderPass {}
 export class UnrealBloomPass {}
 export class OutputPass {}
+/* ドラッグで回す部品(examples/jsm/controls/OrbitControls.js)。window.__orbit.emit('change') で動かしたことにする */
+export class OrbitControls {
+  constructor(camera, element) {
+    this.camera = camera;
+    this.element = element;
+    this.target = new Vec();
+    this.listeners = {};
+    window.__orbit = this;
+  }
+  addEventListener(name, fn) {
+    (this.listeners[name] = this.listeners[name] || []).push(fn);
+  }
+  emit(name) {
+    for (const fn of this.listeners[name] || []) fn();
+  }
+  update() {
+    return false;
+  }
+  dispose() {}
+}

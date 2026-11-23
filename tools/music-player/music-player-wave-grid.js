@@ -2,7 +2,7 @@
    利用者の試作「3D 波形グリッド」を取り込んだ物。周波数(横)× 時間(奥)の格子を、音の強さで持ち上げた線で描き、発光させる。
    ビジュアライザーの種類「3D グリッド」を選んだ時だけ three.js と発光の部品を読む(three.js は 3D ウォーターフォールと同じ版)。
    試作から変えた所: 線は普通の LineSegments(試作の太線の部品は 1px なので要らない)、色は自前の7色の補間(Lut を使わない)、
-   視点はドラッグではなく3つの視点のボタン、色温度のスライダーは無し、音は再生中の音の解析(visualAnalyser)を共用、
+   視点はドラッグで回せ(OrbitControls。試作と同じ)、加えて3つの視点のボタン、色温度のスライダーは無し、音は再生中の音の解析(visualAnalyser)を共用、
    時間は再生の時刻で数える(一時停止で止まり、戻すと空にする)。描くのは行が増えた時・視点・大きさが変わった時だけ */
 (function (root) {
   'use strict';
@@ -47,6 +47,8 @@
     scene = null,
     camera = null,
     composer = null,
+    orbit = null,
+    orbiting = 0,
     lines = null,
     positions = null,
     colors = null,
@@ -83,8 +85,8 @@
       loading = import(THREE_URL)
         .then(async (module) => {
           THREE = module;
-          const glow = await loadGlow();
-          return build(glow);
+          const [glow, controls] = await Promise.all([loadGlow(), loadOrbit()]);
+          return build(glow, controls);
         })
         .catch((e) => {
           console.warn('3D グリッドを準備できませんでした', e);
@@ -111,7 +113,17 @@
       });
   }
 
-  function build(glow) {
+  /* ドラッグで視点を回す部品。読めない時は視点のボタンだけ */
+  function loadOrbit() {
+    return import(ADDONS_URL + 'controls/OrbitControls.js')
+      .then((m) => m.OrbitControls)
+      .catch((e) => {
+        console.warn('3D グリッド: ドラッグで回す部品を読めないので、視点のボタンだけにします', e);
+        return null;
+      });
+  }
+
+  function build(glow, OrbitControls) {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     } catch (e) {
@@ -163,6 +175,27 @@
       composer.addPass(new glow.UnrealBloomPass(new THREE.Vector2(1, 1), 0.43, 0.25, 0.25));
       composer.addPass(new glow.OutputPass());
     }
+    if (OrbitControls) {
+      // 試作と同じ: ずらし(パン)は無し、真横より下には回さない、拡大は 0.65〜2.8 倍、止める時に少し滑る
+      orbit = new OrbitControls(camera, renderer.domElement);
+      orbit.enableDamping = true;
+      orbit.enablePan = false;
+      orbit.maxPolarAngle = Math.PI * 0.48;
+      orbit.minZoom = 0.65;
+      orbit.maxZoom = 2.8;
+      orbit.addEventListener('change', render);
+      // 触っている間と、離した後に滑っている間だけ、毎フレーム update する
+      orbit.addEventListener('start', () => {
+        orbiting++;
+        if (!settling) {
+          settling = true;
+          requestAnimationFrame(settle);
+        }
+      });
+      orbit.addEventListener('end', () => {
+        orbiting = Math.max(0, orbiting - 1);
+      });
+    }
     setCamera(cameraIndex);
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
@@ -171,11 +204,39 @@
     return true;
   }
 
+  // 触っている間と、離した後に滑っている間は update を続ける。止まってから2フレーム見て終える
+  let quietFrames = 0,
+    settling = false;
+  function settle() {
+    const moved = orbit && orbit.update();
+    if (orbiting || moved) quietFrames = 0;
+    else quietFrames++;
+    if (quietFrames <= 2) requestAnimationFrame(settle);
+    else {
+      quietFrames = 0;
+      settling = false;
+    }
+  }
+
   function setCamera(index) {
     cameraIndex = index;
     if (!camera) return;
     camera.position.set(...CAMERAS[index].position);
+    camera.zoom = 1;
     camera.lookAt(...CAMERAS[index].target);
+    camera.updateProjectionMatrix();
+    if (orbit) {
+      orbit.target.set(...CAMERAS[index].target);
+      orbit.update();
+    }
+  }
+
+  /* 線は作り直さず、今の格子を描くだけ(視点を動かした時) */
+  function render() {
+    if (!renderer || lost || !host || host.hidden) return;
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
+    renders++;
   }
 
   function resize() {
@@ -318,9 +379,7 @@
     geometry.attributes.position.needsUpdate = true;
     geometry.attributes.color.needsUpdate = true;
     lines.visible = count > 0;
-    if (composer) composer.render();
-    else renderer.render(scene, camera);
-    renders++;
+    render();
   }
 
   root.MusicWaveGrid = {
@@ -380,8 +439,12 @@
     get glow() {
       return !!composer;
     },
+    get orbit() {
+      return !!orbit;
+    },
     dispose() {
       resizeObserver?.disconnect();
+      orbit?.dispose();
       renderer?.dispose();
     },
   };

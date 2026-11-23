@@ -489,3 +489,6 @@ body.view-online #online .library-footnote{display:none}
 .btn.flash-queued{animation:mp-pop .35s ease-out;color:var(--accent)}
 .btn.flash-saved{animation:mp-spin-in .45s ease-out;color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.song.flash-played,.song.flash-added,.btn.flash-queued,.btn.flash-saved{animation:none}}
+/* 3D グリッドはドラッグで視点を回す(2026-11-24)。指の動きを画面のスクロールに取られないようにする */
+#waveGrid canvas{touch-action:none;cursor:grab}
+#waveGrid canvas:active{cursor:grabbing}
