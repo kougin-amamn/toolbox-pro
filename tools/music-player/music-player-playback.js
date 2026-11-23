@@ -53,9 +53,15 @@ async function relink(t,file,play,hash){if(hash===undefined)hash=await hashOf(fi
 /* キューを作る(2026-11-22、docs/music-player-review.md の B-3)。通常は押した曲の後ろの曲を順に、シャッフルの時はほかの全曲を混ぜて並べる */
 function shuffleInPlace(list){for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
 /* 押した曲のタブ(ローカル / オンライン)の曲だけで、続きのキューを作る(2026-11-23) */
-function fillQueueAfter(t){const pool=tracks.filter(x=>!!x.url===!!t.url);const index=pool.indexOf(t);const rest=shuffle?shuffleInPlace(pool.filter(x=>x!==t)):pool.slice(index+1);queue.splice(0,queue.length,...rest)}
+/* ローカルのタブは、一覧と同じ並べ替えの順で続きを入れる(2026-11-24、R-23)。絞り込みは見ない(タブの全曲) */
+function fillQueueAfter(t){const tab=tracks.filter(x=>!!x.url===!!t.url);const pool=t.url?tab:MusicSort.sortTracks(tab,sortOrder);const index=pool.indexOf(t);const rest=shuffle?shuffleInPlace(pool.filter(x=>x!==t)):pool.slice(index+1);queue.splice(0,queue.length,...rest)}
 
 /* 音量とミュート(2026-11-22、docs/design/music-player.md の R-02)。ミュートは音量の値を残したまま音だけを止め、曲を替えても続く。
    ファイル用と URL 用の2つの audio にそろえる。次に開いた時は覚えていない(音量と同じ) */
 let muted=false;
 function syncVolume(){const value=Number($('volume').value),silent=muted||value===0;for(const element of [localAudio,remoteAudio]){element.volume=value;element.muted=muted}$('volumeValue').textContent=muted?'ミュート':Math.round(value*100)+'%';const button=$('muteToggle');button.setAttribute('aria-pressed',String(muted));button.classList.toggle('selected',muted);icon(button,muted?'mutedIcon':'volumeIcon');icon($('volumeToggle'),silent?'mutedIcon':'volumeIcon');$('volumeToggle').setAttribute('aria-label',muted?'音量を調整（ミュート中）':value===0?'音量を調整（0%）':'音量を調整')}
+
+/* 並べ替え(2026-11-24、docs/design/music-player.md の R-23)。ローカルのタブの一覧と、曲を押した時の続きのキューに効く。選んだ順は覚えておく */
+$('sortOrder').replaceChildren(...MusicSort.ORDERS.map(o=>new Option(o.label,o.key)));
+$('sortOrder').value=sortOrder;
+$('sortOrder').onchange=()=>{sortOrder=$('sortOrder').value;try{localStorage.setItem('music-player-sort',sortOrder)}catch(e){}render()};

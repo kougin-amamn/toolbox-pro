@@ -492,3 +492,6 @@ body.view-online #online .library-footnote{display:none}
 /* 3D グリッドはドラッグで視点を回す(2026-11-24)。指の動きを画面のスクロールに取られないようにする */
 #waveGrid canvas{touch-action:none;cursor:grab}
 #waveGrid canvas:active{cursor:grabbing}
+/* 並べ替え(2026-11-24、R-23)。狭い画面では アーティスト | ジャンル を横に並べ、並べ替えは全幅にして縦を詰める */
+@media (max-width:720px){.library-filters #sortOrder{grid-column:1/-1}}
+@media (max-width:420px){.library-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.library-filters .search{grid-column:1/-1}.library-filters select{padding:10px 8px}}

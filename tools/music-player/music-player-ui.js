@@ -1,4 +1,7 @@
 
+/* ローカルのタブの並べ替え(R-23)。選択の部品は music-player-playback.js の最後 */
+let sortOrder='added';
+try{const saved=localStorage.getItem('music-player-sort');if(MusicSort.isOrder(saved))sortOrder=saved}catch(e){}
 /* 操作の後の短い動き(2026-11-23、docs/design/music-player.md の R-20)。
    render() は行を作り直すので、動きを始めた時刻を覚え、作り直した行では負の animation-delay で続きから再生する。
    動きを減らす設定では CSS で動きを止め、色と ✓ だけにする */
@@ -26,7 +29,7 @@ function render(){if(renderHeld)return;
  $('albumList').innerHTML=groups.size?'<div class="album-grid">'+[...groups].map(([key,group])=>'<div class="album-card"><div class="art">'+artHtml(group.items.find(t=>artUrls.has(t.id))||group.items[0])+'</div><strong>'+safe(group.name)+'</strong><span class="muted small">'+group.items.length+'曲</span><button class="btn" data-action="albumQueue" data-album-key="'+safe(key)+'">キューに追加</button></div>').join('')+'</div>':'<div class="empty">まだ音楽がありません</div>';
  const q=$('search').value.toLocaleLowerCase();for(const [id,key,label] of [['artistFilter','artist','すべてのアーティスト'],['genreFilter','genre','すべてのジャンル']]){const el=$(id),previous=el.value,values=[...new Set(localTracks.map(t=>t[key]||'').filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));el.replaceChildren(new Option(label,''),...values.map(v=>new Option(v,v)));el.value=values.includes(previous)?previous:''} const filtered=localTracks.filter(t=>(t.name+' '+(t.artist||'')+' '+(t.album||'')+' '+(t.genre||'')+' '+(t.filename||'')).toLocaleLowerCase().includes(q)&&(!$('artistFilter').value||t.artist===$('artistFilter').value)&&(!$('genreFilter').value||t.genre===$('genreFilter').value));
  function songRow(t){return '<div class="song song-clickable'+flashAttrOf((flashes.get('added:'+t.id)||0)>(flashes.get('played:'+t.id)||0)?'added':'played',t.id)+'" role="button" tabindex="0" data-action="playtrack" data-id="'+safe(t.id)+'" aria-label="'+safe(t.name)+(t.file||t.url?'を再生':'のファイルを選び直す')+'"><div class="art">'+artHtml(t)+'</div><div class="meta"><strong>'+safe(t.name)+'</strong><span class="muted small">'+safe(t.url?[t.artist,hostOf(t.url)].filter(Boolean).join(' · '):(t.artist||t.album||''))+(t.url||t.file?'':' · 音源の再選択が必要')+'</span></div><div class="actions"><button class="btn square ghost'+flashAttrOf('queued',t.id)+'" data-action="enqueue" data-id="'+safe(t.id)+'" aria-label="'+safe(t.name)+'をキューに追加">'+(isFlashing('queued',t.id)?'✓':'＋')+'</button><button class="btn square ghost save-status '+(savedAudioIds.has(t.id)?'is-saved':'')+flashAttrOf('saved',t.id)+'" data-action="save" data-id="'+safe(t.id)+'" aria-label="'+safe(t.name)+(savedAudioIds.has(t.id)?'は保存済み':'をブラウザに保存')+'" title="'+(savedAudioIds.has(t.id)?'保存済み':'音源を保存')+'" '+(savedAudioIds.has(t.id)?'disabled':'')+'>'+(savedAudioIds.has(t.id)?'✓':'↓')+'</button><button class="btn square ghost" data-action="delete" data-id="'+safe(t.id)+'" aria-label="'+safe(t.name)+'を削除" title="ライブラリから削除">×</button></div></div>'}
- $('tracks').innerHTML=filtered.map(songRow).join('')||'<div class="empty">該当する曲はありません</div>';
+ $('tracks').innerHTML=MusicSort.sortTracks(filtered,sortOrder).map(songRow).join('')||'<div class="empty">該当する曲はありません</div>';
  $('searchCount').textContent=filtered.length+' 曲';$('searchCount').hidden=filtered.length===localTracks.length;
  $('onlineTracks').innerHTML=onlineTracks.map(songRow).join('')||'<div class="empty">公開 URL の音源はまだありません。上の欄に URL を入れて登録してください</div>';
 

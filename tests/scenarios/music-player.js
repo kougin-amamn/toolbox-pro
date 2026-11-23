@@ -758,6 +758,25 @@ function makeRichWav(seconds = 6) {
       ];
       await wait(900);
       out.queuedLater = plus().textContent;
+      // 並べ替え(R-23): ローカルの一覧と、押した時の続きのキューが同じ順になる。選んだ順は覚える
+      const rowNames = () =>
+        [...document.querySelectorAll('#tracks .song')].map((row) =>
+          row.getAttribute('aria-label').replace(/を再生$/, ''),
+        );
+      const sorter = document.getElementById('sortOrder');
+      out.sortOptions = [...sorter.options].map((o) => o.textContent).join();
+      out.addedOrder = rowNames().join();
+      sorter.value = 'name';
+      sorter.dispatchEvent(new Event('change'));
+      out.nameOrder = rowNames().join();
+      out.savedSort = localStorage.getItem('music-player-sort');
+      sorter.value = 'newest';
+      sorter.dispatchEvent(new Event('change'));
+      out.newestOrder = rowNames().join();
+      document.querySelector('#tracks .song').click();
+      out.sortedQueue = queue.map((t) => t.name).join();
+      sorter.value = 'added';
+      sorter.dispatchEvent(new Event('change'));
       // オンラインの1曲目を押すと、オンラインの残りだけがキューに入る
       view('online');
       document.querySelector('#onlineTracks .song').click();
@@ -785,6 +804,16 @@ function makeRichWav(seconds = 6) {
       tabsResult.onlineAfterDelete !== 1
     )
       problems.push('ローカルとオンラインのタブ: ' + JSON.stringify(tabsResult));
+    if (
+      tabsResult.sortOptions !==
+        '追加した順,新しく追加した順,曲名順,アーティスト順,アルバム順,年の新しい順' ||
+      tabsResult.addedOrder !== 'saved-song,unsaved-song,other-song' ||
+      tabsResult.nameOrder !== 'other-song,saved-song,unsaved-song' ||
+      tabsResult.savedSort !== 'name' ||
+      tabsResult.newestOrder !== 'other-song,unsaved-song,saved-song' ||
+      tabsResult.sortedQueue !== 'unsaved-song,saved-song'
+    )
+      problems.push('並べ替え: ' + JSON.stringify(tabsResult));
     if (
       !tabsResult.addedFlash ||
       !tabsResult.playedFlash ||
