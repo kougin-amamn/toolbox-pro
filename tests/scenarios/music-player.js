@@ -447,40 +447,11 @@ function makeRichWav(seconds = 6) {
       problems.push('ミラーバーの並び: ' + JSON.stringify(mirror));
     if (mirror.above < 200 || mirror.below < 1 || mirror.below > 0.6 * 255 + 2)
       problems.push('ミラーバーの柱と映り込み: ' + JSON.stringify(mirror));
-    // R-16 上下対称バー: ミラーバーの次。中央の線から上下に、同じ長さ・同じ濃さで伸びる
-    const symmetric = await p3.evaluate(async () => {
-      const toggle = document.getElementById('visualizerToggle');
-      toggle.click();
-      await new Promise((r) => setTimeout(r, 500));
-      const canvas = document.getElementById('visualizerCanvas');
-      const ctx = canvas.getContext('2d');
-      const { width, height } = canvas;
-      const middle = Math.round(height / 2);
-      // 列ごとに、上と下の色の付いた長さを数える
-      const column = (x) => {
-        const data = ctx.getImageData(x, 0, 1, height).data;
-        let up = 0,
-          down = 0;
-        for (let y = 0; y < height; y++)
-          if (data[y * 4 + 3] > 200) y < middle - 2 ? up++ : y > middle + 2 && down++;
-        return [up, down];
-      };
-      let pairs = [];
-      for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 60))) pairs.push(column(x));
-      pairs = pairs.filter(([up, down]) => up > 3 || down > 3);
-      return {
-        label: toggle.getAttribute('aria-label'),
-        columns: pairs.length,
-        mismatched: pairs.filter(([up, down]) => Math.abs(up - down) > 3).length,
-      };
-    });
-    if (
-      !symmetric.label.includes('上下対称バー') ||
-      symmetric.columns < 1 ||
-      symmetric.mismatched > 0
-    )
-      problems.push('上下対称バー: ' + JSON.stringify(symmetric));
-    // R-17 ミラー折れ線・上下対称折れ線: 折れ線形式の次に、この順で並ぶ
+    // 上下対称の3つ(バー・折れ線・塗り潰し)は無くした(2026-11-24)
+    const visualLabels = await p3.evaluate(() => MusicVisualizer.labels);
+    if (visualLabels.some((l) => l.includes('上下対称')))
+      problems.push('上下対称が残っている: ' + visualLabels.join());
+    // R-17 ミラー折れ線: ミラーバーの次に折れ線形式、その次
     const lines = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
       const canvas = document.getElementById('visualizerCanvas');
@@ -506,40 +477,19 @@ function makeRichWav(seconds = 6) {
         for (let y = 0; y < line - 3; y++) above = Math.max(above, alpha(x, y));
         for (let y = line + 3; y < height; y++) below = Math.max(below, alpha(x, y));
       }
-      toggle.click();
-      labels.push(name());
-      // 上下対称折れ線: 列ごとに、中央から上の線と下の線までの距離が同じ
-      ({ width, height, alpha } = await pixels());
-      const middle = Math.round(height / 2);
-      let measured = 0,
-        mismatched = 0;
-      for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 60))) {
-        let top = -1,
-          bottom = -1;
-        for (let y = 0; y < middle - 2 && top < 0; y++) if (alpha(x, y) > 150) top = y;
-        for (let y = height - 1; y > middle + 2 && bottom < 0; y--)
-          if (alpha(x, y) > 150) bottom = y;
-        if (top < 0 && bottom < 0) continue;
-        // 中央のすぐそば(線の太さの内)では上下の線が重なるので、測らない
-        if ((top < 0 || top > middle - 8) && (bottom < 0 || bottom < middle + 8)) continue;
-        measured++;
-        if (top < 0 || bottom < 0 || Math.abs(middle - top - (bottom - middle)) > 4) mismatched++;
-      }
-      return { labels, above, below, measured, mismatched };
+      return { labels, above, below };
     });
-    if (lines.labels.join() !== '折れ線形式,ミラー折れ線,上下対称折れ線')
+    if (lines.labels.join() !== '折れ線形式,ミラー折れ線')
       problems.push('折れ線の並び: ' + lines.labels.join());
     if (lines.above < 200 || lines.below < 1 || lines.below > 0.6 * 255 + 2)
       problems.push('ミラー折れ線: ' + JSON.stringify(lines));
-    if (lines.measured < 1 || lines.mismatched > 0)
-      problems.push('上下対称折れ線: ' + JSON.stringify(lines));
-    // R-18 塗り潰し: 上下対称折れ線の次に、塗り潰し折れ線・ミラー塗り潰し・上下対称塗り潰し。線の下を約35%で塗る
+    // R-18 塗り潰し: ミラー折れ線の次に、塗り潰し折れ線・ミラー塗り潰し。線の下を約35%で塗る
     const fills = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
       const canvas = document.getElementById('visualizerCanvas');
       const ctx = canvas.getContext('2d');
       const result = {};
-      for (const name of ['塗り潰し折れ線', 'ミラー塗り潰し', '上下対称塗り潰し']) {
+      for (const name of ['塗り潰し折れ線', 'ミラー塗り潰し']) {
         toggle.click();
         await new Promise((r) => setTimeout(r, 500));
         const { width, height } = canvas;

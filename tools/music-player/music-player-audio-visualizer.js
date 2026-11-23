@@ -2,8 +2,8 @@
 (function(root){
 'use strict';
 // 種類は名前で区別する(並びを変えても描き方がずれないように)。labels と kinds は同じ並び
-const kinds=['segments','bars','mirror','symmetric','line','lineMirror','lineSymmetric','area','areaMirror','areaSymmetric','ringSegments','ring','ringLine','wave'];
-const labels=['バー形式','棒形式','ミラーバー','上下対称バー','折れ線形式','ミラー折れ線','上下対称折れ線','塗り潰し折れ線','ミラー塗り潰し','上下対称塗り潰し','円形バー','円形棒','円形折れ線','波形'];
+const kinds=['segments','bars','mirror','line','lineMirror','area','areaMirror','ringSegments','ring','ringLine','wave'];
+const labels=['バー形式','棒形式','ミラーバー','折れ線形式','ミラー折れ線','塗り潰し折れ線','ミラー塗り潰し','円形バー','円形棒','円形折れ線','波形'];
 const paletteNames=['ヒート','サクラ','コーラル','アンバー','セージ','アクア','ラベンダー','ブルー'];
 const paletteColors=['','#e34e91','#ec7256','#e6a42d','#55b66b','#37b7c6','#9571d6','#5687d8'];
 const stops=[[0,'#0000ff'],[.25,'#00ffff'],[.5,'#00ff00'],[.75,'#ffff00'],[1,'#ff0000']];
@@ -71,14 +71,13 @@ function render(canvas,analyser,mode,density=1,palette=0){
   ctx.lineWidth=2.5*dpr;ctx.lineJoin='round';ctx.lineCap='round';
   ctx.strokeStyle=palette===0?gradient(ctx,0,h,0,0):color(.5,palette);ctx.stroke();return;
  }
- // 柱・折れ線・塗り潰しの形(shapeOf)。ミラーと上下対称は形を問わず同じ割合で描く
+ // 柱・折れ線・塗り潰しの形(shapeOf)。ミラーは形を問わず同じ割合で描く(上下対称は 2026-11-24 に無くした)
  const shape=kind.startsWith('area')?'area':kind.startsWith('line')?'line':'bars';
  if(kind==='area'){
   const g=gradient(ctx,0,h,0,0);ctx.fillStyle=g;ctx.strokeStyle=g;
   drawShape(ctx,values,w,dpr,palette,h*.92,-1,h*.8,1,'area');return;
  }
  if(kind==='mirror'||kind==='lineMirror'||kind==='areaMirror'){drawMirror(ctx,values,w,h,dpr,palette,shape);return}
- if(kind==='symmetric'||kind==='lineSymmetric'||kind==='areaSymmetric'){drawSymmetric(ctx,values,w,h,dpr,palette,shape);return}
  const bw=w/count,extent=h*.9,base=h*.95;
  values.forEach((v,i)=>{
   const top=base-v*extent,x=i*bw+Math.max(.5*dpr,bw*.06),width=Math.max(1,bw*.88);
@@ -134,18 +133,6 @@ function drawMirror(ctx,values,w,h,dpr,palette,shape){
  drawShape(ctx,values,w,dpr,palette,line,-1,extent,1,shape);
  // 線
  ctx.fillStyle='rgba(128,128,128,.35)';ctx.fillRect(0,Math.round(line),w,Math.max(1,dpr));
-}
-/* 上下対称バー・上下対称折れ線・上下対称塗り潰し(2026-11-22〜23、R-16・R-17・R-18)。中央の線から上下に、同じ長さ・同じ濃さで描く。
-   ヒートは中央からの距離で色が決まる(上下で同じ色) */
-function drawSymmetric(ctx,values,w,h,dpr,palette,shape){
- const middle=h/2,extent=h*.46;
- if(palette===0){
-  const g=ctx.createLinearGradient(0,middle-extent,0,middle+extent);
-  for(const [p,c] of stops){g.addColorStop(.5-p/2,c);g.addColorStop(.5+p/2,c)}
-  ctx.fillStyle=g;ctx.strokeStyle=g;
- }
- drawShape(ctx,values,w,dpr,palette,middle,-1,extent,1,shape);
- drawShape(ctx,values,w,dpr,palette,middle,1,extent,1,shape);
 }
 root.MusicVisualizer=Object.freeze({labels,paletteNames,paletteColors,render});
 })(window);
