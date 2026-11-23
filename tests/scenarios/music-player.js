@@ -451,8 +451,8 @@ function makeRichWav(seconds = 6) {
     const visualLabels = await p3.evaluate(() => MusicVisualizer.labels);
     if (visualLabels.some((l) => l.includes('上下対称')))
       problems.push('上下対称が残っている: ' + visualLabels.join());
-    // 中が空の折れ線(折れ線形式・ミラー折れ線・円形折れ線)は無くした(2026-11-24)
-    if (visualLabels.some((l) => ['折れ線形式', 'ミラー折れ線', '円形折れ線'].includes(l)))
+    // 中が空の折れ線形式・ミラー折れ線は無くした(2026-11-24)
+    if (visualLabels.some((l) => ['折れ線形式', 'ミラー折れ線'].includes(l)))
       problems.push('中が空の折れ線が残っている: ' + visualLabels.join());
     // R-18 塗り潰し: ミラーバーの次に、塗り潰し折れ線・ミラー塗り潰し。線の下を約35%で塗る
     const fills = await p3.evaluate(async () => {
@@ -491,7 +491,7 @@ function makeRichWav(seconds = 6) {
       problems.push(
         'ミラー塗り潰し: 映り込みが塗られていない ' + JSON.stringify(fills['ミラー塗り潰し']),
       );
-    // R-21 円形塗り潰し: 円形棒の次。閉じた折れ線の内側を、中心まで約35%で塗る(2026-11-24)
+    // R-21 円形折れ線: 円形棒の次。閉じた線だけを描き、中は塗らない(2026-11-24)
     const ringFill = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
       const canvas = document.getElementById('visualizerCanvas');
@@ -506,21 +506,21 @@ function makeRichWav(seconds = 6) {
       const { width, height } = canvas;
       const data = ctx.getImageData(0, 0, width, height).data;
       const alpha = (x, y) => data[(Math.round(y) * width + Math.round(x)) * 4 + 3];
-      let soft = 0;
-      for (let k = 3; k < data.length; k += 4) if (data[k] >= 70 && data[k] <= 110) soft++;
+      let lit = 0;
+      for (let k = 3; k < data.length; k += 4) if (data[k] > 0) lit++;
       return {
         labels,
         center: alpha(width / 2, height / 2),
-        softShare: +(soft / (width * height)).toFixed(3),
+        litShare: +(lit / (width * height)).toFixed(3),
       };
     });
     if (
-      ringFill.labels.join() !== '円形バー,円形棒,円形塗り潰し' ||
-      ringFill.center < 70 ||
-      ringFill.center > 110 ||
-      ringFill.softShare < 0.05
+      ringFill.labels.join() !== '円形バー,円形棒,円形折れ線' ||
+      ringFill.center !== 0 ||
+      ringFill.litShare < 0.005 ||
+      ringFill.litShare > 0.08
     )
-      problems.push('円形塗り潰し: ' + JSON.stringify(ringFill));
+      problems.push('円形折れ線(中を塗らない): ' + JSON.stringify(ringFill));
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();
@@ -568,15 +568,68 @@ function makeRichWav(seconds = 6) {
     });
     if (!view3d.label.startsWith('視点：正面') || view3d.drew !== 1)
       problems.push('3D の視点: ' + JSON.stringify(view3d));
-    const back = await p3.evaluate(() => {
-      document.getElementById('visualizerToggle').click();
-      return {
-        visualizer: document.getElementById('visualizer').hidden,
-        waterfall: document.getElementById('waterfall').hidden,
+    // R-22 3D グリッド: 3D の次。発光の部品を読み、再生中は行が増えた時だけ描く。視点は斜めから。次はアルバムアート
+    const grid = await p3.evaluate(async () => {
+      const toggle = document.getElementById('visualizerToggle');
+      toggle.click();
+      await new Promise((r) => setTimeout(r, 400));
+      const label = toggle.getAttribute('aria-label');
+      const shown = {
+        grid: !document.getElementById('waveGrid').hidden,
+        waterfall: !document.getElementById('waterfall').hidden,
+        canvas: !!document.querySelector('#waveGrid canvas'),
+        camera: document.getElementById('waterfallCamera').getAttribute('aria-label'),
+        cameraShown: !document.getElementById('waterfallCamera').hidden,
+        palette: document.getElementById('visualizerPalette').hidden,
       };
+      if (audio.paused) await audio.play();
+      const r0 = window.__threeRenders;
+      await new Promise((r) => setTimeout(r, 1500));
+      const playing = {
+        renders: window.__threeRenders - r0,
+        rows: MusicWaveGrid.rows,
+        segments: window.__gridSegments,
+        glow: MusicWaveGrid.glow,
+        lines: window.__threeObjects.lines,
+      };
+      audio.pause();
+      await new Promise((r) => setTimeout(r, 200));
+      const r1 = window.__threeRenders;
+      await new Promise((r) => setTimeout(r, 400));
+      const idle = window.__threeRenders - r1;
+      document.getElementById('waterfallCamera').click();
+      const camera = document.getElementById('waterfallCamera').getAttribute('aria-label');
+      toggle.click();
+      const back = {
+        visualizer: document.getElementById('visualizer').hidden,
+        grid: document.getElementById('waveGrid').hidden,
+      };
+      return { label, shown, playing, idle, camera, back };
     });
-    if (!back.visualizer || !back.waterfall)
-      problems.push('3D の次はアルバムアートに戻る: ' + JSON.stringify(back));
+    if (
+      !grid.label.includes('3D グリッド') ||
+      !grid.shown.grid ||
+      grid.shown.waterfall ||
+      !grid.shown.canvas ||
+      !grid.shown.cameraShown ||
+      !grid.shown.camera.startsWith('視点：斜め') ||
+      !grid.shown.palette
+    )
+      problems.push('3D グリッドの切り替え: ' + JSON.stringify(grid));
+    // 1.5 秒で 60ms ごとの行は約25。描くのは行が増えた時だけ(毎フレームではない)
+    if (
+      grid.playing.rows < 10 ||
+      grid.playing.renders < 10 ||
+      grid.playing.renders > 40 ||
+      !(grid.playing.segments > 0) ||
+      !grid.playing.glow ||
+      grid.playing.lines !== 1
+    )
+      problems.push('3D グリッドの再生中: ' + JSON.stringify(grid.playing));
+    if (grid.idle > 0) problems.push('3D グリッド: 止まっている時に描いた: ' + grid.idle);
+    if (!grid.camera.startsWith('視点：正面')) problems.push('3D グリッドの視点: ' + grid.camera);
+    if (!grid.back.visualizer || !grid.back.grid)
+      problems.push('3D グリッドの次はアルバムアートに戻る: ' + JSON.stringify(grid.back));
     problems.push(...splitErrors(third.logs).real);
 
     // シェーダーを組み立てられない端末では、柱1本ずつの色に切り替えて描き続ける。?debug で状態を出す
@@ -824,6 +877,34 @@ function makeRichWav(seconds = 6) {
         ...splitErrors(fourth.logs).real.filter((l) => !/3D を準備できませんでした/.test(l)),
       );
     }
+
+    // 3D グリッドで発光の部品を読めない時は、発光なしで描き続ける(R-22)
+    const noGlow = await site.open('tools/music-player/music-player.html', {
+      wait: 400,
+      stubs: { 'three@0.170.0': 'fake-three.js' },
+      block: /examples\/jsm/,
+    });
+    await noGlow.page.setInputFiles('#files', [longFile]);
+    await noGlow.page.waitForTimeout(300);
+    const plain = await noGlow.page.evaluate(async () => {
+      view('now');
+      const toggle = document.getElementById('visualizerToggle');
+      for (let i = 0; i < 20 && !toggle.getAttribute('aria-label').includes('3D グリッド'); i++)
+        toggle.click();
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('#tracks .song')?.click();
+      await audio.play();
+      await new Promise((r) => setTimeout(r, 800));
+      return {
+        ready: MusicWaveGrid.ready,
+        glow: MusicWaveGrid.glow,
+        rows: MusicWaveGrid.rows,
+        renders: MusicWaveGrid.renders,
+        status: document.querySelector('#waveGrid .waterfall-status').textContent,
+      };
+    });
+    if (!plain.ready || plain.glow || plain.rows < 3 || plain.renders < 3 || plain.status)
+      problems.push('3D グリッドの発光なし: ' + JSON.stringify(plain));
   } catch (e) {
     problems.push(e.message);
   }

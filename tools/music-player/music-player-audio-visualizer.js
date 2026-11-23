@@ -2,9 +2,9 @@
 (function(root){
 'use strict';
 // 種類は名前で区別する(並びを変えても描き方がずれないように)。labels と kinds は同じ並び
-const kinds=['segments','bars','mirror','area','areaMirror','ringSegments','ring','ringArea','wave'];
-const labels=['バー形式','棒形式','ミラーバー','塗り潰し折れ線','ミラー塗り潰し','円形バー','円形棒','円形塗り潰し','波形'];
-// 中が空の折れ線(折れ線形式・ミラー折れ線・円形折れ線)は 2026-11-24 に無くし、円は塗り潰しにした
+const kinds=['segments','bars','mirror','area','areaMirror','ringSegments','ring','ringLine','wave'];
+const labels=['バー形式','棒形式','ミラーバー','塗り潰し折れ線','ミラー塗り潰し','円形バー','円形棒','円形折れ線','波形'];
+// 中が空の折れ線形式・ミラー折れ線は 2026-11-24 に無くした。円形折れ線は中を塗らない(中空)
 const paletteNames=['ヒート','サクラ','コーラル','アンバー','セージ','アクア','ラベンダー','ブルー'];
 const paletteColors=['','#e34e91','#ec7256','#e6a42d','#55b66b','#37b7c6','#9571d6','#5687d8'];
 const stops=[[0,'#0000ff'],[.25,'#00ffff'],[.5,'#00ff00'],[.75,'#ffff00'],[1,'#ff0000']];
@@ -30,15 +30,14 @@ function render(canvas,analyser,mode,density=1,palette=0){
  const values=Array.from({length:count},(_,i)=>data[Math.min(data.length-1,Math.floor(Math.pow(i/count,1.7)*data.length*.8))]/255);
  if(circular){
   const cx=w/2,cy=h/2,base=Math.min(w,h)*.23,extent=Math.min(w,h)*.22;
-  if(kind==='ringArea'){
-   // 円形塗り潰し(2026-11-24): 閉じた折れ線の内側を、中心まで透明度35%で塗り、線を重ねる。ヒートは中心からの距離で色が決まる
+  if(kind==='ringLine'){
+   // 円形折れ線(2026-11-24): 円の外へ伸びる閉じた線だけを描き、中は塗らない。ヒートは中心からの距離で色が決まる
    let paint;
    if(palette===0){paint=ctx.createRadialGradient(cx,cy,base,cx,cy,base+extent);for(const [p,c] of stops)paint.addColorStop(p,c)}else paint=color(.5,palette);
-   ctx.fillStyle=paint;ctx.strokeStyle=paint;
+   ctx.strokeStyle=paint;
    ctx.beginPath();
    values.forEach((v,i)=>{const a=i/count*Math.PI*2-Math.PI/2,r=base+v*extent,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
    ctx.closePath();
-   ctx.save();ctx.globalAlpha*=.35;ctx.fill();ctx.restore();
    ctx.lineWidth=2.5*dpr;ctx.lineJoin='round';ctx.stroke();
   }else{
    const angleStep=Math.PI*2/count,angleGap=Math.min(angleStep*.12,.018);

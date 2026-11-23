@@ -1,4 +1,5 @@
-/* three.js の代わり(試験用)。描かずに、描いた回数(window.__threeRenders)を数える。
+/* three.js の代わり(試験用)。3D グリッドが読む発光の部品(examples/jsm の EffectComposer など)も、このファイルが代わりをする。
+   描かずに、描いた回数(window.__threeRenders)を数える。
    window.__noWebGL を true にすると、WebGL が使えない端末のように WebGLRenderer が失敗する。
    window.__shaderError を true にすると、最初の描画で renderer.debug.onShaderError を呼ぶ(シェーダーを組み立てられない端末) */
 class Vec {
@@ -101,6 +102,10 @@ export class GridHelper {
   }
 }
 export class Color {
+  constructor(hex) {
+    if (hex != null)
+      this.setRGB(((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
+  }
   setRGB(r, g, b) {
     this.r = r;
     this.g = g;
@@ -108,3 +113,70 @@ export class Color {
     return this;
   }
 }
+
+/* 3D グリッド(music-player-wave-grid.js)が使う物。描いた線の本数を window.__gridSegments に残す */
+export const ACESFilmicToneMapping = 4;
+export class Vector2 {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+  }
+}
+export class OrthographicCamera {
+  constructor() {
+    this.position = new Vec();
+  }
+  lookAt() {}
+  updateProjectionMatrix() {}
+}
+export class BufferAttribute {
+  constructor(array, size) {
+    this.array = array;
+    this.itemSize = size;
+    this.needsUpdate = false;
+  }
+  setUsage() {
+    return this;
+  }
+}
+export class BufferGeometry {
+  constructor() {
+    this.attributes = {};
+    this.drawRange = { start: 0, count: 0 };
+  }
+  setAttribute(name, attribute) {
+    this.attributes[name] = attribute;
+    return this;
+  }
+  setDrawRange(start, count) {
+    this.drawRange = { start, count };
+    window.__gridSegments = count / 2;
+  }
+}
+export class LineBasicMaterial {}
+export class LineSegments {
+  constructor(geometry) {
+    count('lines');
+    this.geometry = geometry;
+    this.visible = true;
+  }
+}
+/* 発光の部品(examples/jsm/postprocessing) */
+export class EffectComposer {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.passes = [];
+    window.__glowComposer = true;
+  }
+  addPass(pass) {
+    this.passes.push(pass);
+  }
+  setPixelRatio() {}
+  setSize() {}
+  render() {
+    this.renderer.render();
+  }
+}
+export class RenderPass {}
+export class UnrealBloomPass {}
+export class OutputPass {}

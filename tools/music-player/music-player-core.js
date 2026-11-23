@@ -14,13 +14,16 @@ const eqFrequencies=[31,62,125,250,500,1000,2000,4000,8000,16000],eqLabels=['31'
 function initEq(){if(current?.url&&!current.file)return;if(audioContext)return;const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;audioContext=new Context();eqSource=audioContext.createMediaElementSource(audio);eqFilters=eqFrequencies.map((freq,i)=>{const filter=audioContext.createBiquadFilter();filter.type=i===0?'lowshelf':i===eqFrequencies.length-1?'highshelf':'peaking';filter.frequency.value=freq;if(i>0&&i<9)filter.Q.value=1;return filter});let node=eqSource;for(const filter of eqFilters){node.connect(filter);node=filter}eqPreampNode=audioContext.createGain();node.connect(eqPreampNode);visualAnalyser=audioContext.createAnalyser();visualAnalyser.fftSize=2048;visualAnalyser.smoothingTimeConstant=.78;eqPreampNode.connect(visualAnalyser);visualAnalyser.connect(audioContext.destination);updateEq()}
 let visualStyle=0,visualFrame=0,visualDensity=0,visualPalette=0;
 try{visualPalette=Math.max(0,Math.min(7,Number(localStorage.getItem('music-player-visual-palette'))||0))}catch(e){}
-/* 3D ウォーターフォールは、2D の種類の後ろに置く(music-player-waterfall.js) */
-const WATERFALL_STYLE=MusicVisualizer.labels.length,visualLabels=[...MusicVisualizer.labels,MusicWaterfall.label];
-const showingWaterfall=()=>!$('visualizer').hidden&&visualStyle===WATERFALL_STYLE;
+/* 3D の種類は、2D の種類の後ろに置く(3D ウォーターフォール: music-player-waterfall.js、3D グリッド: music-player-wave-grid.js)。
+   どちらも show・hide・frame・message・nextCamera・cameraName・ready を持つ */
+const THREE_D=[{module:MusicWaterfall,host:'waterfall'},{module:MusicWaveGrid,host:'waveGrid'}];
+const FIRST_3D=MusicVisualizer.labels.length,visualLabels=[...MusicVisualizer.labels,...THREE_D.map(d=>d.module.label)];
+const shown3d=()=>$('visualizer').hidden?null:THREE_D[visualStyle-FIRST_3D]?.module||null;
+const showingWaterfall=()=>!!shown3d();
 function syncPaletteButton(){const b=$('visualizerPalette');b.hidden=$('visualizer').hidden||showingWaterfall();const name=MusicVisualizer.paletteNames[visualPalette];b.setAttribute('aria-label','配色：'+name+'。タップで次の色へ');b.title='配色：'+name;b.querySelector('.palette-dot').style.background=visualPalette===0?'linear-gradient(135deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000)':MusicVisualizer.paletteColors[visualPalette]}
 $('visualizerPalette').onclick=()=>{visualPalette=(visualPalette+1)%MusicVisualizer.paletteNames.length;try{localStorage.setItem('music-player-visual-palette',String(visualPalette))}catch(e){}syncPaletteButton()};
-function drawVisualizer(){if($('visualizer').hidden||!visualAnalyser||!current||audio.paused){visualFrame=0;return}if(showingWaterfall())MusicWaterfall.frame(visualAnalyser,audio.currentTime,current);else MusicVisualizer.render($('visualizerCanvas'),visualAnalyser,visualStyle,visualDensity,visualPalette);visualFrame=requestAnimationFrame(drawVisualizer)}
-function syncVisualizer(){const active=!$('visualizer').hidden&&current&&!audio.paused;if(active){if(current?.url&&!current.file){if(visualFrame)cancelAnimationFrame(visualFrame);visualFrame=0;if(showingWaterfall())MusicWaterfall.message('URL の音源は、保存すると 3D で表示できます');return}if(showingWaterfall()&&MusicWaterfall.ready)MusicWaterfall.message('');initEq();audioContext?.resume().catch(()=>{});if(!visualFrame&&visualAnalyser)visualFrame=requestAnimationFrame(drawVisualizer)}else{if(visualFrame)cancelAnimationFrame(visualFrame);visualFrame=0}}
+function drawVisualizer(){if($('visualizer').hidden||!visualAnalyser||!current||audio.paused){visualFrame=0;return}if(shown3d())shown3d().frame(visualAnalyser,audio.currentTime,current);else MusicVisualizer.render($('visualizerCanvas'),visualAnalyser,visualStyle,visualDensity,visualPalette);visualFrame=requestAnimationFrame(drawVisualizer)}
+function syncVisualizer(){const active=!$('visualizer').hidden&&current&&!audio.paused;if(active){if(current?.url&&!current.file){if(visualFrame)cancelAnimationFrame(visualFrame);visualFrame=0;if(shown3d())shown3d().message('URL の音源は、保存すると 3D で表示できます');return}if(shown3d()?.ready)shown3d().message('');initEq();audioContext?.resume().catch(()=>{});if(!visualFrame&&visualAnalyser)visualFrame=requestAnimationFrame(drawVisualizer)}else{if(visualFrame)cancelAnimationFrame(visualFrame);visualFrame=0}}
 // Cycle through artwork and the available visualizer modes using the top-right icon.
 $('visualizerToggle').onclick=()=>{
  const showingArt=$('visualizer').hidden;
@@ -33,14 +36,16 @@ $('visualizerToggle').onclick=()=>{
  $('visualizerToggle').setAttribute('aria-label',label);
  $('visualizerToggle').title=label;
  $('visualizerToggle').querySelector('use').setAttribute('href',active?'./music-player-icons.svg#artModeIcon':'./music-player-icons.svg#visualizerModeIcon');
- const waterfall=active&&visualStyle===WATERFALL_STYLE;
- $('visualizerCanvas').hidden=waterfall;
- $('waterfallCamera').hidden=!waterfall;
- if(waterfall)MusicWaterfall.show($('waterfall')).then(()=>syncVisualizer());else MusicWaterfall.hide();
+ const chosen3d=active?THREE_D[visualStyle-FIRST_3D]:null;
+ $('visualizerCanvas').hidden=!!chosen3d;
+ $('waterfallCamera').hidden=!chosen3d;
+ for(const d of THREE_D)if(d!==chosen3d)d.module.hide();
+ if(chosen3d){setCameraLabel(chosen3d.module.cameraName);chosen3d.module.show($(chosen3d.host)).then(()=>syncVisualizer())}
  syncPaletteButton();
  syncVisualizer();
 };
-$('waterfallCamera').onclick=()=>{const name=MusicWaterfall.nextCamera();const label='視点：'+name+'。タップで次の視点へ';$('waterfallCamera').setAttribute('aria-label',label);$('waterfallCamera').title='視点：'+name};
+function setCameraLabel(name){const label='視点：'+name+'。タップで次の視点へ';$('waterfallCamera').setAttribute('aria-label',label);$('waterfallCamera').title='視点：'+name}
+$('waterfallCamera').onclick=()=>{const d3=shown3d();if(d3)setCameraLabel(d3.nextCamera())};
 
 function updateEq(){const values=[...document.querySelectorAll('[data-eq]')].map(el=>Number(el.value));const selected=Object.keys(eqPresets).find(name=>eqPresets[name].every((v,i)=>v===values[i]));if($('eqPresets'))$('eqPresets').value=selected||'custom';const enabled=eqEnabled;document.querySelectorAll('[data-eq]').forEach((el,i)=>{const gain=Number(el.value);el.nextElementSibling.value=(gain>0?'+':'')+gain+' dB';if(eqFilters[i])eqFilters[i].gain.value=enabled?gain:0});if(eqPreampNode){const boost=enabled?Math.max(0,...values):0;eqPreampNode.gain.value=Math.pow(10,-boost/20)}}
 function setTheme(light){document.documentElement.dataset.theme=light?'light':'dark';$('themeToggle').setAttribute('aria-pressed',String(light));$('themeToggle').setAttribute('aria-label',light?'ダークテーマに切り替え':'ライトテーマに切り替え');icon($('themeToggle'),light?'moonIcon':'sunIcon');try{localStorage.setItem('music-player-theme',light?'light':'dark')}catch(e){}}
