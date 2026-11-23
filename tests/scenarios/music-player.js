@@ -34,6 +34,36 @@ function makeWav(frequency, seconds = 2) {
   return buffer;
 }
 
+/* いくつもの音と雑音を混ぜた 6 秒の WAV(ビジュアライザーの柱や塗り潰しが広く出るように) */
+function makeRichWav(seconds = 6) {
+  const rate = 22050,
+    n = rate * seconds,
+    out = Buffer.alloc(44 + n * 2);
+  makeWav(0, 0).copy(out, 0, 0, 44);
+  out.writeUInt32LE(36 + n * 2, 4);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(rate * 2, 28);
+  out.writeUInt32LE(n * 2, 40);
+  let seed = 1;
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.6;
+  const tones = [
+    [60, 1],
+    [120, 0.8],
+    [250, 0.6],
+    [500, 0.5],
+    [1000, 0.4],
+    [2000, 0.3],
+    [4000, 0.25],
+    [8000, 0.15],
+  ];
+  for (let i = 0; i < n; i++) {
+    let v = noise();
+    for (const [f, a] of tones) v += a * Math.sin((2 * Math.PI * f * i) / rate);
+    out.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v / 4)) * 30000), 44 + i * 2);
+  }
+  return out;
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'music-player-'));
   const savedFile = path.join(dir, 'saved-song.wav');
@@ -43,6 +73,8 @@ function makeWav(frequency, seconds = 2) {
   fs.writeFileSync(unsavedFile, makeWav(550));
   fs.writeFileSync(otherFile, makeWav(660));
   fs.writeFileSync(path.join(dir, 'fourth.wav'), makeWav(770));
+  const richFile = path.join(dir, 'rich.wav');
+  fs.writeFileSync(richFile, makeRichWav());
   const longFile = path.join(dir, 'long.wav');
   fs.writeFileSync(longFile, makeWav(330, 6));
   // 中身が同じで、名前と更新日時が違うコピー(ハッシュ値で同じファイルと分かる)
@@ -360,7 +392,7 @@ function makeWav(frequency, seconds = 2) {
       stubs: { 'three@0.170.0': 'fake-three.js' },
     });
     const p3 = third.page;
-    await p3.setInputFiles('#files', [longFile]);
+    await p3.setInputFiles('#files', [richFile]);
     await p3.waitForTimeout(500);
     const choose3d = () =>
       p3.evaluate(async () => {
@@ -501,6 +533,43 @@ function makeWav(frequency, seconds = 2) {
       problems.push('ミラー折れ線: ' + JSON.stringify(lines));
     if (lines.measured < 1 || lines.mismatched > 0)
       problems.push('上下対称折れ線: ' + JSON.stringify(lines));
+    // R-18 塗り潰し: 上下対称折れ線の次に、塗り潰し折れ線・ミラー塗り潰し・上下対称塗り潰し。線の下を約35%で塗る
+    const fills = await p3.evaluate(async () => {
+      const toggle = document.getElementById('visualizerToggle');
+      const canvas = document.getElementById('visualizerCanvas');
+      const ctx = canvas.getContext('2d');
+      const result = {};
+      for (const name of ['塗り潰し折れ線', 'ミラー塗り潰し', '上下対称塗り潰し']) {
+        toggle.click();
+        await new Promise((r) => setTimeout(r, 500));
+        const { width, height } = canvas;
+        const data = ctx.getImageData(0, 0, width, height).data;
+        let soft = 0,
+          belowLine = 0;
+        const line = Math.round(height * 0.6);
+        for (let y = 0; y < height; y++)
+          for (let x = 0; x < width; x++) {
+            const a = data[(y * width + x) * 4 + 3];
+            if (a >= 70 && a <= 110) soft++;
+            if (y > line + 3 && a > 0) belowLine++;
+          }
+        result[name] = {
+          label: toggle.getAttribute('aria-label').replace(/^表示：|。タップで次へ$/g, ''),
+          softShare: +(soft / (width * height)).toFixed(3),
+          belowShare: +(belowLine / (width * height)).toFixed(3),
+        };
+      }
+      return result;
+    });
+    for (const [name, r] of Object.entries(fills)) {
+      if (r.label !== name) problems.push('塗り潰しの並び: ' + name + ' → ' + r.label);
+      else if (r.softShare < 0.05)
+        problems.push(name + ': 約35%で塗った所が少ない ' + JSON.stringify(r));
+    }
+    if (fills['ミラー塗り潰し'] && fills['ミラー塗り潰し'].belowShare < 0.05)
+      problems.push(
+        'ミラー塗り潰し: 映り込みが塗られていない ' + JSON.stringify(fills['ミラー塗り潰し']),
+      );
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();
