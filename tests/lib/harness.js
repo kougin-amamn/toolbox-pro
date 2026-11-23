@@ -86,7 +86,7 @@ async function launch(args) {
     });
     const stubs = opts.stubs || {};
     await context.route(
-      /cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|storage\.googleapis\.com/,
+      /cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|storage\.googleapis\.com|huggingface\.co/,
       (r) => {
         const key = Object.keys(stubs).find((k) => r.request().url().includes(k));
         /* ES モジュールの import は CORS で読むため、許可の見出しを付ける */

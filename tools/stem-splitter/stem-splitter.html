@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>音源分離 | 曲を歌声・ドラム・ベース・その他に分ける</title>
+    <meta
+      name="description"
+      content="AI(HTDemucs)が端末の中で曲を歌声・ドラム・ベース・その他の4パートに分けます。モデルは初回だけ取得して端末に保存し、分けた音は試聴して MP3 か WAV で保存できます。"
+    />
+    <meta property="og:title" content="音源分離 | 曲を歌声・ドラム・ベース・その他に分ける" />
+    <meta
+      property="og:description"
+      content="AI(HTDemucs)が端末の中で曲を歌声・ドラム・ベース・その他の4パートに分けます。モデルは初回だけ取得して端末に保存し、分けた音は試聴して MP3 か WAV で保存できます。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:image" content="../../og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./app-icon-stem-splitter.svg" />
+    <link rel="stylesheet" href="../../common/site.css" />
+    <link rel="stylesheet" href="../../common/tool.css" />
+    <link rel="stylesheet" href="./stem-splitter.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "音源分離",
+        "alternateName": ["Stem Splitter"],
+        "description": "AI(HTDemucs)が端末の中で曲を歌声・ドラム・ベース・その他の4パートに分けます。モデルは初回だけ取得して端末に保存し、分けた音は試聴して MP3 か WAV で保存できます。",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any (Webブラウザ)",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "JPY"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="site-bar">
+      <img src="./app-icon-stem-splitter.svg" alt="" />
+      <h1 style="margin: 0; font: inherit; flex: 1">
+        音源分離<span class="en">Stem Splitter</span>
+      </h1>
+    </header>
+    <main class="content">
+      <div class="app">
+        <section class="card source" aria-labelledby="sourceTitle">
+          <h2 id="sourceTitle"><label for="file">音源</label></h2>
+          <input id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg" />
+          <div class="scope">
+            <canvas id="wave" aria-label="原曲全体の波形(明るい所が分析範囲)"></canvas>
+            <small id="length" hidden></small>
+          </div>
+        </section>
+
+        <section class="card settings" aria-labelledby="settingsTitle">
+          <h2 id="settingsTitle">分離の設定</h2>
+          <label
+            >分析範囲
+            <select id="range">
+              <option value="5">冒頭5秒</option>
+              <option value="20">冒頭20秒</option>
+              <option value="0">曲全体</option>
+            </select>
+          </label>
+          <label
+            >演算
+            <select id="mode">
+              <option value="auto">自動(GPU を優先)</option>
+              <option value="wasm">CPU(WASM)</option>
+            </select>
+          </label>
+          <label
+            >保存形式
+            <select id="format">
+              <option value="mp3">MP3 · 160 kbps</option>
+              <option value="wav">WAV · 16 bit PCM</option>
+            </select>
+          </label>
+          <div class="actions">
+            <button class="pill primary" id="startBtn" disabled>分離する</button>
+            <button class="pill stop" id="stopBtn" hidden>中止</button>
+          </div>
+          <p class="note" id="engine">
+            初回はモデル(約172MB)と実行エンジンを取得し、端末に保存します。2回目からは取得しません。
+          </p>
+        </section>
+
+        <section class="card progress-card" id="progress" aria-label="進み具合">
+          <ol class="steps"></ol>
+          <div class="bar-row">
+            <progress max="1" value="0" aria-labelledby="status"></progress>
+            <span class="percent time"></span>
+          </div>
+          <p class="status" id="status" role="status">音源を選んでください。</p>
+        </section>
+
+        <section class="card tracks" id="tracks" aria-labelledby="tracksTitle" hidden>
+          <h2 id="tracksTitle">分離したパート</h2>
+          <div id="results" class="results"></div>
+        </section>
+
+        <details class="card log-card" id="logCard" open>
+          <summary>ログ <span class="log-count time">0</span>件</summary>
+          <ol class="log-list" data-log="off"></ol>
+          <div class="log-actions">
+            <button class="pill" id="logCopyBtn" data-log="ログをコピー">コピー</button>
+            <button class="pill" id="logClearBtn" data-log="ログを消す">消す</button>
+          </div>
+        </details>
+
+        <details class="card timing-card" id="timingCard">
+          <summary>処理時間</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>工程</th>
+                <th>経過</th>
+              </tr>
+            </thead>
+            <tbody id="timings"></tbody>
+          </table>
+          <p class="note">
+            読み込みと分離の時間は別々に計り、操作の待ち時間は含めません。並行する工程と内訳は時間が重なります。区間の内訳(前処理・モデル推論など)は全区間の合計です。
+          </p>
+        </details>
+
+        <details class="card about">
+          <summary>仕組みと制限</summary>
+          <p>
+            音源を 44.1kHz
+            で一度デコードし、全体の波形を描きます。冒頭だけを分ける時も、デコードには曲全体の分のメモリが要ります。モデルの取得とエンジンの準備は並行して行い、推論は区間ごとに順番に行います。準備したモデルは、ページを開いている間は使い回します(演算を変えた時と中止した時は準備し直します)。
+          </p>
+          <p>
+            処理はすべて端末の中で行い、音源を外へ送りません。通信するのは、初回のモデル(Hugging
+            Face)と実行エンジン・MP3 の部品(jsDelivr)の取得だけです。
+          </p>
+          <p>
+            MP3
+            は非可逆の圧縮で、先頭の遅れと末尾の余白が付きます。編集し直す時やサンプル単位で合わせる時は
+            WAV を選んでください。長い曲ではメモリが足りなくなることがあります。
+          </p>
+        </details>
+      </div>
+    </main>
+    <script src="../../common/log.js"></script>
+    <script src="../../common/env.js"></script>
+    <script src="../../common/site.js"></script>
+    <script src="../../common/tool-kit.js"></script>
+    <script>
+      (window.ToolKit && window.ToolKit.media) ||
+        document.body.insertAdjacentHTML(
+          'afterbegin',
+          '<p style="margin:16px;padding:12px 14px;border-radius:12px;background:#fdecec;color:#c93a3a;font:14px/1.6 sans-serif">共通ファイル(common/)を読み込めませんでした。https で配信したページ(または http://127.0.0.1 のローカルサーバー)で開いてください。</p>',
+        );
+    </script>
+    <script src="./stem-splitter-core.js"></script>
+    <script src="./stem-splitter-view.js"></script>
+    <script src="./stem-splitter.js"></script>
+  </body>
+</html>

@@ -12,6 +12,7 @@
 | `node tests/scenarios/dj-turntable-pro.js` | DJターンテーブル Pro の通し試験(作った曲を2台に読み込み、BPM・START・メーター・クロスフェーダー・スクラッチ・ホットキュー) | 10秒 |
 | `node tests/scenarios/dj-decks.js` | DJデッキの通し試験(作った WAV を2台に読み込み、波形・スクラッチ(1周で 1.8 秒)・PLAY・CUE・LOOP・HOT CUE・STOP ALL・RESET MIXER、読めない曲、ログにファイル名が無い) | 5秒 |
 | `node tests/scenarios/music-player.js` | 音楽プレイヤー: 保存した曲が読み込み直した後も出る、保存していない曲が「再選択待ち」で残り、選び直すと元の曲に戻る(重複しない。名前の違うコピーもハッシュ値で同じと分かる)、消した曲がプレイリストから消える、まとめて保存の印。イコライザの帯域の形と音量の下げ方、ミュート、シャッフル・リピートのキュー。ミラーバー(並びと、柱・映り込みの濃さ)。上下対称バー(上と下の長さが同じ)。ミラー折れ線・上下対称折れ線(並び、映り込みの濃さ、上下の線の距離)。塗り潰しの3種類(並び、塗った所の広さ、映り込みの塗り)。3D ウォーターフォール(three.js の代わりで、描く回数・行・失敗の時の案内) | 25秒 |
+| `node tests/scenarios/stem-splitter.js` | 音源分離: 作った WAV を読み、偽の ONNX Runtime で4パートに分ける(手順と割合の進み具合・ログ・パートの並び・WAV の中身)、MP3 で2回目(モデルを取り直さない)、中止、実行エンジンが読めない時、ログにファイル名が無い、幅 360px | 8秒 |
 | `node tests/scenarios/color-theme.js` | カラーテーマ: 一覧から選ぶと色が変わる、読み込み直しても残る、標準に戻せる、エラーが出ない | 3秒 |
 
 出力は合格なら `OK <名前>` の1行、不合格なら理由を並べます。
@@ -23,7 +24,7 @@
 | `lib/harness.js` | サイトを http で配信し、ページを開いてログを集める共通部品(`launch()` → `open(パス, 設定)`) |
 | `core/*.test.js` | 計算部分の試験(`assert` を使う。1ファイル1対象) |
 | `scenarios/*.js` | ツールごとの通し試験 |
-| `stubs/` | CDN のライブラリの偽物(`open()` の `stubs` で使う)。`fake-three.js`: three.js の代わり。描かずに、描いた回数を `window.__threeRenders` に数える |
+| `stubs/` | CDN のライブラリの偽物(`open()` の `stubs` で使う)。`fake-three.js`: three.js の代わり。描かずに、描いた回数を `window.__threeRenders` に数える。`fake-ort.js`: ONNX Runtime Web の代わり(入力を4パートに 1/4 ずつ配る)。`fake-lame.js`: lamejs の代わり |
 
 ## 書き足す時
 

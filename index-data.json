@@ -21,6 +21,16 @@
     "desc": "端末内の音楽を再生。ライブラリ検索・再生キュー・シャッフル・リピートに対応（試作版）"
   },
   {
+    "cat": "メディア",
+    "slug": "stem-splitter",
+    "title": "音源分離",
+    "en": "Stem Splitter",
+    "desc": "曲を歌声・ドラム・ベース・その他の4パートに分ける。AI(HTDemucs)が端末の中で処理し、MP3 か WAV で保存",
+    "tags": [
+      "要 外部通信"
+    ]
+  },
+  {
     "cat": "読む",
     "slug": "novel-reader",
     "title": "小説読み上げ",

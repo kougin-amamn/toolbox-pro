@@ -19,5 +19,6 @@
 * [DJデッキ](./dj-decks.md) - 2台+ミキサーの分かりやすい版(tools/dj-decks)
 * [DJターンテーブル Pro](./dj-turntable-pro.md) - 2台+ミキサーの高機能版(tools/dj-turntable-pro)
 * [音楽プレイヤー](./music-player.md) - 手元の音楽ファイルと公開 URL の音源を再生・管理するツール(tools/music-player)
+* [音源分離](./stem-splitter.md) - 曲を歌声・ドラム・ベース・その他に分けるツール(tools/stem-splitter)。HTDemucs を端末の中で動かす
 
 小説読み上げ(novel-reader)と心拍数計(heart-rate)の設計書は smartools にあり、まだ移していません。
