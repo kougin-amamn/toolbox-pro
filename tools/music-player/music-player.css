@@ -446,3 +446,13 @@ body.view-now #now>.art-toolbar #visualizerPalette:focus-visible{outline:2px sol
 .visualizer canvas[hidden],.waterfall[hidden],.waterfall-status[hidden],body.view-now #now>.art-toolbar .camera-switch[hidden]{display:none!important}
 .waterfall{position:absolute;inset:0}
 .waterfall-status{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);margin:0;text-align:center;font-size:14px;line-height:1.6;color:var(--text)}
+/* ライブラリの見出し(2026-11-23)。狭い画面では、見出しを1行に、3つのボタンをその下に同じ幅で並べる
+   (見出しとボタンが同じ行で押し合い、ボタンが不揃いな2行に折り返していた) */
+@media (max-width:600px){
+ #library>.line:first-child{flex-wrap:wrap;row-gap:10px;padding-top:8px}
+ #library>.line:first-child>h2{flex:1 1 100%;margin:0}
+ #library .library-add{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+ #library .library-add .btn{padding-inline:6px;justify-content:center;text-align:center}
+}
+/* 再生キューの「次の曲 / 再生履歴」で選んでいる方(2026-11-23)。.btn:not(.ghost) の背景に負けて、暗い地に暗い文字になっていた */
+.subtabs .btn.active{background:var(--accent);color:var(--accentText);border-color:var(--accent)}

@@ -666,6 +666,44 @@ function makeRichWav(seconds = 6) {
       problems.push('3D シェーダーの失敗の時: ' + JSON.stringify(fallback));
     problems.push(...splitErrors(fifth.logs).real);
 
+    // 曲を選ぶ前の狭い画面(360px)の並び(2026-11-23): ライブラリの見出しの下に3つのボタンが同じ幅で1行、
+    // 件数は1つだけ、再生キューの選んでいるボタンは地と文字の色が違う
+    const narrow = await site.open('tools/music-player/music-player.html', {
+      wait: 400,
+      width: 360,
+    });
+    const layout = await narrow.page.evaluate(() => {
+      view('library');
+      const title = document.querySelector('#library h2').getBoundingClientRect();
+      const buttons = [...document.querySelectorAll('#library .library-add .btn')].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      const counts = [
+        document.getElementById('count'),
+        document.getElementById('searchCount'),
+      ].filter((e) => e.offsetParent && e.textContent.trim()).length;
+      view('queue');
+      const active = getComputedStyle(document.querySelector('.subtabs .btn.active'));
+      return {
+        oneRow: new Set(buttons.map((r) => Math.round(r.top))).size === 1,
+        belowTitle: buttons.every((r) => r.top >= title.bottom),
+        sameWidth:
+          Math.max(...buttons.map((r) => r.width)) - Math.min(...buttons.map((r) => r.width)) < 2,
+        counts,
+        activeColors: [active.color, active.backgroundColor],
+      };
+    });
+    if (
+      !layout.oneRow ||
+      !layout.belowTitle ||
+      !layout.sameWidth ||
+      layout.counts !== 1 ||
+      layout.activeColors[0] === layout.activeColors[1] ||
+      layout.activeColors[1].startsWith('rgba(34, 32, 37')
+    )
+      problems.push('曲を選ぶ前の狭い画面の並び: ' + JSON.stringify(layout));
+    problems.push(...splitErrors(narrow.logs).real);
+
     // WebGL が使えない時と、three.js を読めない時は、案内を出す(ほかの操作は続けられる)
     for (const [name, opts, expected] of [
       ['WebGL なし', { stubs: { 'three@0.170.0': 'fake-three.js' } }, 'WebGL'],
