@@ -451,39 +451,10 @@ function makeRichWav(seconds = 6) {
     const visualLabels = await p3.evaluate(() => MusicVisualizer.labels);
     if (visualLabels.some((l) => l.includes('上下対称')))
       problems.push('上下対称が残っている: ' + visualLabels.join());
-    // R-17 ミラー折れ線: ミラーバーの次に折れ線形式、その次
-    const lines = await p3.evaluate(async () => {
-      const toggle = document.getElementById('visualizerToggle');
-      const canvas = document.getElementById('visualizerCanvas');
-      const ctx = canvas.getContext('2d');
-      const name = () => toggle.getAttribute('aria-label').replace(/^表示：|。タップで次へ$/g, '');
-      const pixels = async () => {
-        await new Promise((r) => setTimeout(r, 500));
-        const { width, height } = canvas;
-        const data = ctx.getImageData(0, 0, width, height).data;
-        return { width, height, alpha: (x, y) => data[(y * width + x) * 4 + 3] };
-      };
-      const labels = [];
-      toggle.click();
-      labels.push(name());
-      toggle.click();
-      labels.push(name());
-      // ミラー折れ線: 6割の線の上に濃い線、下に 60% 以下の映り込み
-      let { width, height, alpha } = await pixels();
-      const line = Math.round(height * 0.6);
-      let above = 0,
-        below = 0;
-      for (let x = 0; x < width; x++) {
-        for (let y = 0; y < line - 3; y++) above = Math.max(above, alpha(x, y));
-        for (let y = line + 3; y < height; y++) below = Math.max(below, alpha(x, y));
-      }
-      return { labels, above, below };
-    });
-    if (lines.labels.join() !== '折れ線形式,ミラー折れ線')
-      problems.push('折れ線の並び: ' + lines.labels.join());
-    if (lines.above < 200 || lines.below < 1 || lines.below > 0.6 * 255 + 2)
-      problems.push('ミラー折れ線: ' + JSON.stringify(lines));
-    // R-18 塗り潰し: ミラー折れ線の次に、塗り潰し折れ線・ミラー塗り潰し。線の下を約35%で塗る
+    // 中が空の折れ線(折れ線形式・ミラー折れ線・円形折れ線)は無くした(2026-11-24)
+    if (visualLabels.some((l) => ['折れ線形式', 'ミラー折れ線', '円形折れ線'].includes(l)))
+      problems.push('中が空の折れ線が残っている: ' + visualLabels.join());
+    // R-18 塗り潰し: ミラーバーの次に、塗り潰し折れ線・ミラー塗り潰し。線の下を約35%で塗る
     const fills = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
       const canvas = document.getElementById('visualizerCanvas');
@@ -520,6 +491,36 @@ function makeRichWav(seconds = 6) {
       problems.push(
         'ミラー塗り潰し: 映り込みが塗られていない ' + JSON.stringify(fills['ミラー塗り潰し']),
       );
+    // R-21 円形塗り潰し: 円形棒の次。閉じた折れ線の内側を、中心まで約35%で塗る(2026-11-24)
+    const ringFill = await p3.evaluate(async () => {
+      const toggle = document.getElementById('visualizerToggle');
+      const canvas = document.getElementById('visualizerCanvas');
+      const ctx = canvas.getContext('2d');
+      const name = () => toggle.getAttribute('aria-label').replace(/^表示：|。タップで次へ$/g, '');
+      const labels = [];
+      for (let i = 0; i < 3; i++) {
+        toggle.click();
+        labels.push(name());
+      }
+      await new Promise((r) => setTimeout(r, 500));
+      const { width, height } = canvas;
+      const data = ctx.getImageData(0, 0, width, height).data;
+      const alpha = (x, y) => data[(Math.round(y) * width + Math.round(x)) * 4 + 3];
+      let soft = 0;
+      for (let k = 3; k < data.length; k += 4) if (data[k] >= 70 && data[k] <= 110) soft++;
+      return {
+        labels,
+        center: alpha(width / 2, height / 2),
+        softShare: +(soft / (width * height)).toFixed(3),
+      };
+    });
+    if (
+      ringFill.labels.join() !== '円形バー,円形棒,円形塗り潰し' ||
+      ringFill.center < 70 ||
+      ringFill.center > 110 ||
+      ringFill.softShare < 0.05
+    )
+      problems.push('円形塗り潰し: ' + JSON.stringify(ringFill));
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();
