@@ -573,6 +573,10 @@ function makeRichWav(seconds = 6) {
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();
+    // 床(格子と土台の板)は描かない
+    const floor = await p3.evaluate(() => window.__threeObjects);
+    if (floor.grid || floor.instanced !== 1)
+      problems.push('3D の床が残っている: ' + JSON.stringify(floor));
     if (
       !chosen.label.includes('3D') ||
       !chosen.canvas ||

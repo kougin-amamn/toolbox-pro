@@ -179,29 +179,8 @@
     mesh.frustumCulled = false;
     scene.add(mesh);
 
-    // 音が無い所でも見える、動かない土台
+    // 床(格子と土台の板)は描かない(2026-11-23。柱だけを浮かせて見せる)
     dummy = new THREE.Object3D();
-    const baseline = new THREE.InstancedMesh(
-      cube,
-      new THREE.MeshStandardMaterial({ color: 0x24415e, roughness: 0.65, metalness: 0.06 }),
-      BANDS * ROWS,
-    );
-    for (let r = 0; r < ROWS; r++)
-      for (let b = 0; b < BANDS; b++) {
-        dummy.position.set(
-          (b / (BANDS - 1) - 0.5) * WIDTH,
-          BASE_H / 2,
-          DEPTH / 2 - (r * DEPTH) / (ROWS - 1),
-        );
-        dummy.scale.set(1, BASE_H, 1);
-        dummy.updateMatrix();
-        baseline.setMatrixAt(r * BANDS + b, dummy.matrix);
-      }
-    baseline.instanceMatrix.needsUpdate = true;
-    scene.add(baseline);
-    const grid = new THREE.GridHelper(20, 10, 0x2a4968, 0x1c2a3d); // 柱の範囲(18)より少しだけ広く
-    grid.position.y = -0.05;
-    scene.add(grid);
 
     setCamera(cameraIndex);
     resizeObserver = new ResizeObserver(resize);

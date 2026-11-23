@@ -14,6 +14,11 @@ class Vec {
     return this;
   }
 }
+/* 作られた物の数(床が無い事を確かめる) */
+const count = (name) => {
+  window.__threeObjects = window.__threeObjects || {};
+  window.__threeObjects[name] = (window.__threeObjects[name] || 0) + 1;
+};
 export const SRGBColorSpace = 'srgb';
 export const DynamicDrawUsage = 35048;
 export class Scene {
@@ -67,6 +72,7 @@ export class BoxGeometry {}
 export class MeshStandardMaterial {}
 export class InstancedMesh {
   constructor() {
+    count('instanced');
     this.instanceMatrix = { setUsage() {}, needsUpdate: false };
   }
   setMatrixAt() {}
@@ -90,6 +96,7 @@ export class Object3D {
 }
 export class GridHelper {
   constructor() {
+    count('grid');
     this.position = new Vec();
   }
 }
