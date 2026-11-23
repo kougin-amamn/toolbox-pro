@@ -4,7 +4,7 @@
 importScripts('./stem-splitter-core.js');
 var C = self.StemSplitterCore;
 var LAME_URL = 'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';
-var MP3_KBPS = 160;
+var MP3_KBPS = 192;
 var MP3_FRAME = 1152; /* MP3 の1フレームのサンプル数 */
 
 function toMp3(part) {
