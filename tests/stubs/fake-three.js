@@ -39,8 +39,10 @@ export class PerspectiveCamera {
   updateProjectionMatrix() {}
 }
 export class WebGLRenderer {
-  constructor() {
+  constructor(options) {
     if (window.__noWebGL) throw new Error('WebGL is not available');
+    this.options = options || {};
+    window.__renderers = (window.__renderers || []).concat([this]);
     this.domElement = document.createElement('canvas');
     this.debug = {};
     window.__threeRenders = 0;
@@ -49,7 +51,10 @@ export class WebGLRenderer {
     return { RENDERER: 7937, getExtension: () => null, getParameter: () => 'Fake GPU' };
   }
   setPixelRatio() {}
-  setClearColor() {}
+  setClearColor(color, alpha) {
+    this.clearAlpha = alpha;
+  }
+  setRenderTarget() {}
   setSize(w, h) {
     this.size = [w, h];
   }
@@ -167,6 +172,8 @@ export class EffectComposer {
   constructor(renderer) {
     this.renderer = renderer;
     this.passes = [];
+    this.renderToScreen = true;
+    this.readBuffer = { texture: {} };
     window.__glowComposer = true;
   }
   addPass(pass) {
@@ -175,7 +182,7 @@ export class EffectComposer {
   setPixelRatio() {}
   setSize() {}
   render() {
-    this.renderer.render();
+    window.__composerRenders = (window.__composerRenders || 0) + 1;
   }
 }
 export class RenderPass {}
@@ -200,4 +207,16 @@ export class OrbitControls {
     return false;
   }
   dispose() {}
+}
+export class ShaderMaterial {
+  constructor(options) {
+    this.uniforms = options.uniforms;
+  }
+}
+export class PlaneGeometry {}
+export class Mesh {
+  constructor(geometry, material) {
+    this.geometry = geometry;
+    this.material = material;
+  }
 }

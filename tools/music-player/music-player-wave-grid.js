@@ -21,7 +21,6 @@
   const FLOOR = 0.055; // 両端がこれ以下の線は描かない(平らな底を見せない)
   const SMOOTH = 0.85; // 近くの帯域・行の平均を混ぜる割合(ピークを15%残す)
   const PIXEL_BUDGET = 1000000;
-  const BACKGROUND = 0x060e26;
   // 弱い音の青から強い音の赤まで、7つの色を補間する(試作と同じ)
   const PALETTE = [
     [0.0, 0x2352d4],
@@ -47,6 +46,7 @@
     scene = null,
     camera = null,
     composer = null,
+    present = null,
     orbit = null,
     orbiting = 0,
     lines = null,
@@ -125,13 +125,18 @@
 
   function build(glow, OrbitControls) {
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
     } catch (e) {
       failed = 'この端末・ブラウザでは 3D 表示(WebGL)を使えません';
       say(failed);
       return false;
     }
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.setClearColor(0x000000, 0);
     renderer.domElement.className = 'waterfall-canvas';
     renderer.domElement.setAttribute('aria-hidden', 'true');
     host.insertBefore(renderer.domElement, status);
@@ -147,7 +152,7 @@
     });
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(BACKGROUND);
+    // 背景は透明(2026-11-24)。3D ウォーターフォールと同じく、枠の色(テーマ)とぼかしたジャケットが透けて見える
     camera = new THREE.OrthographicCamera(-10.5, 10.5, 6, -6, 0.1, 100);
 
     // 横の線(帯域の間)と奥の線(行の間)。両端の座標と色を毎回詰めて入れ、使う本数だけ描く
@@ -174,7 +179,14 @@
       composer.addPass(new glow.RenderPass(scene, camera));
       composer.addPass(new glow.UnrealBloomPass(new THREE.Vector2(1, 1), 0.43, 0.25, 0.25));
       composer.addPass(new glow.OutputPass());
+      composer.renderToScreen = false;
+      present = createPresenter();
     }
+    // テーマを変えた時に描き直す(明るいテーマでは発光しない)
+    new MutationObserver(render).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
     if (OrbitControls) {
       // 試作と同じ: ずらし(パン)は無し、真横より下には回さない、拡大は 0.65〜2.8 倍、止める時に少し滑る
       orbit = new OrbitControls(camera, renderer.domElement);
@@ -232,10 +244,44 @@
   }
 
   /* 線は作り直さず、今の格子を描くだけ(視点を動かした時) */
+  /* 発光の結果を、透明な背景の上に出す。UnrealBloomPass は透明な背景に対応していない(背景が黒くなる)ので、
+     最後に色の明るさを不透明度にする: 線は不透明、光のにじみは明るさの分だけ、何も無い所は透明。
+     色は不透明度を掛けた形(premultiplied)で出すので、にじみは背景に足されるように見える */
+  function createPresenter() {
+    const material = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader:
+        'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: [
+        'uniform sampler2D tDiffuse; varying vec2 vUv;',
+        'void main() {',
+        '  vec3 c = texture2D(tDiffuse, vUv).rgb;',
+        '  gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));',
+        '}',
+      ].join('\n'),
+      depthTest: false,
+      depthWrite: false,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    quad.frustumCulled = false;
+    const quadScene = new THREE.Scene();
+    quadScene.add(quad);
+    const quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    return () => {
+      material.uniforms.tDiffuse.value = composer.readBuffer.texture;
+      renderer.setRenderTarget(null);
+      renderer.render(quadScene, quadCamera);
+    };
+  }
+  // 明るいテーマでは、白い地で光がにじむと線が見えにくいので、発光しない
+  const isLightTheme = () => document.documentElement.dataset.theme === 'light';
+
   function render() {
     if (!renderer || lost || !host || host.hidden) return;
-    if (composer) composer.render();
-    else renderer.render(scene, camera);
+    if (composer && !isLightTheme()) {
+      composer.render();
+      present();
+    } else renderer.render(scene, camera);
     renders++;
   }
 
@@ -437,7 +483,7 @@
       return segments;
     },
     get glow() {
-      return !!composer;
+      return !!composer && !isLightTheme();
     },
     get orbit() {
       return !!orbit;

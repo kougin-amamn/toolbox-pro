@@ -597,6 +597,23 @@ function makeRichWav(seconds = 6) {
       const r1 = window.__threeRenders;
       await new Promise((r) => setTimeout(r, 400));
       const idle = window.__threeRenders - r1;
+      // 背景は透明。発光は透明な地に出し直す。明るいテーマでは発光せずに描く
+      const gridRenderer = window.__renderers[window.__renderers.length - 1];
+      const c0 = window.__composerRenders || 0,
+        r3 = window.__threeRenders;
+      document.documentElement.dataset.theme = 'light';
+      await new Promise((r) => setTimeout(r, 50));
+      const background = {
+        alpha: gridRenderer.options.alpha,
+        clear: gridRenderer.clearAlpha,
+        lightGlow: MusicWaveGrid.glow,
+        lightDrew: window.__threeRenders - r3,
+        lightComposer: (window.__composerRenders || 0) - c0,
+      };
+      document.documentElement.dataset.theme = 'dark';
+      await new Promise((r) => setTimeout(r, 50));
+      background.darkGlow = MusicWaveGrid.glow;
+      background.darkComposer = (window.__composerRenders || 0) - c0;
       // ドラッグで回すと、線を作り直さずに描く
       const r2 = window.__threeRenders;
       window.__orbit.emit('start');
@@ -614,7 +631,7 @@ function makeRichWav(seconds = 6) {
         visualizer: document.getElementById('visualizer').hidden,
         grid: document.getElementById('waveGrid').hidden,
       };
-      return { label, shown, playing, idle, dragged, camera, back };
+      return { label, shown, playing, idle, background, dragged, camera, back };
     });
     if (
       !grid.label.includes('3D グリッド') ||
@@ -637,6 +654,16 @@ function makeRichWav(seconds = 6) {
     )
       problems.push('3D グリッドの再生中: ' + JSON.stringify(grid.playing));
     if (grid.idle > 0) problems.push('3D グリッド: 止まっている時に描いた: ' + grid.idle);
+    if (
+      !grid.background.alpha ||
+      grid.background.clear !== 0 ||
+      grid.background.lightGlow ||
+      grid.background.lightDrew !== 1 ||
+      grid.background.lightComposer !== 0 ||
+      !grid.background.darkGlow ||
+      grid.background.darkComposer !== 1
+    )
+      problems.push('3D グリッドの背景(透明)とテーマ: ' + JSON.stringify(grid.background));
     if (!grid.dragged.orbit || grid.dragged.drew !== 1 || grid.dragged.touch !== 'none')
       problems.push('3D グリッドのドラッグ: ' + JSON.stringify(grid.dragged));
     if (!grid.camera.startsWith('視点：正面')) problems.push('3D グリッドの視点: ' + grid.camera);
@@ -738,8 +765,8 @@ function makeRichWav(seconds = 6) {
       // 削除: 行が薄くなってから消える
       const row = document.querySelector('#onlineTracks .song:last-child');
       row.querySelector('[data-action=delete]').click();
-      await wait(120);
-      out.fading = Number(getComputedStyle(row).opacity) < 1 && row.isConnected;
+      await wait(60);
+      out.fading = row.isConnected && row.getAnimations().some((a) => a.playState !== 'finished');
       await wait(500);
       out.onlineAfterDelete = document.querySelectorAll('#onlineTracks .song').length;
       return out;
