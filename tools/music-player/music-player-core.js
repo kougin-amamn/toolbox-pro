@@ -50,3 +50,7 @@ function view(v){clearNotice();document.body.classList.toggle('view-now',v==='no
 function closeEq(){$('equalizer').hidden=true;$('eqToggle').setAttribute('aria-expanded','false')}
 function closeVolume(){$('volumePopover').hidden=true;$('volumeToggle').setAttribute('aria-expanded','false')}
 function icon(btn,id){btn.querySelector('use').setAttribute('href','./music-player-icons.svg#'+id)}
+/* ジャケット(またはビジュアライザー)の幅を --art-size に入れる。右上のボタンの行を同じ幅にして、ジャケットの右上に置くため(2026-11-23) */
+(function syncArtSize(){const now=$('now'),targets=[document.querySelector('#now .art.large'),$('visualizer')].filter(Boolean);
+ const update=()=>{const width=Math.max(...targets.map(e=>e.getBoundingClientRect().width));if(width>0)now.style.setProperty('--art-size',Math.round(width)+'px')};
+ if('ResizeObserver' in window){const observer=new ResizeObserver(update);targets.forEach(e=>observer.observe(e))}addEventListener('resize',update);update()})();

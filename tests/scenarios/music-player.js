@@ -704,6 +704,35 @@ function makeRichWav(seconds = 6) {
       problems.push('曲を選ぶ前の狭い画面の並び: ' + JSON.stringify(layout));
     problems.push(...splitErrors(narrow.logs).real);
 
+    // 縦長のタブレット(756x1100)で曲を選ぶ前: 右上のボタンはジャケットの右上にあり、全体は上下の中央(2026-11-23)
+    const tablet = await site.open('tools/music-player/music-player.html', {
+      wait: 400,
+      width: 756,
+    });
+    await tablet.page.setViewportSize({ width: 756, height: 1100 });
+    const stack = await tablet.page.evaluate(async () => {
+      view('now');
+      await new Promise((r) => setTimeout(r, 300));
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const now = box('#now'),
+        toolbar = box('#now>.art-toolbar'),
+        art = box('#now .art.large'),
+        controls = box('#now .controls');
+      return {
+        rightEdges: Math.abs(toolbar.right - art.right),
+        gapAboveArt: Math.round(art.top - toolbar.bottom),
+        spaceAbove: Math.round(toolbar.top - now.top),
+        spaceBelow: Math.round(now.bottom - controls.bottom),
+      };
+    });
+    if (
+      stack.rightEdges > 2 ||
+      stack.gapAboveArt > 16 ||
+      Math.abs(stack.spaceAbove - stack.spaceBelow) > 40
+    )
+      problems.push('タブレットの再生中の画面の並び: ' + JSON.stringify(stack));
+    problems.push(...splitErrors(tablet.logs).real);
+
     // WebGL が使えない時と、three.js を読めない時は、案内を出す(ほかの操作は続けられる)
     for (const [name, opts, expected] of [
       ['WebGL なし', { stubs: { 'three@0.170.0': 'fake-three.js' } }, 'WebGL'],

@@ -456,3 +456,8 @@ body.view-now #now>.art-toolbar #visualizerPalette:focus-visible{outline:2px sol
 }
 /* 再生キューの「次の曲 / 再生履歴」で選んでいる方(2026-11-23)。.btn:not(.ghost) の背景に負けて、暗い地に暗い文字になっていた */
 .subtabs .btn.active{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+/* 再生中の画面の縦の並び(2026-11-23)。広い・縦長の画面で、右上のボタンがジャケットから離れて浮き、
+   余った高さがボタンの行に集まっていた。行を中身の高さにして全体を上下の中央に置き、
+   ボタンの行はジャケットと同じ幅(--art-size。music-player-core.js が測る)にして、右端に寄せる */
+body.view-now #now,body.view-now #now.no-track{grid-template-rows:repeat(7,auto)!important;align-content:center!important}
+body.view-now #now>.art-toolbar{justify-self:center!important;align-self:end!important;width:var(--art-size,100%)!important;justify-content:flex-end}
