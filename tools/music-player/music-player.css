@@ -461,3 +461,31 @@ body.view-now #now>.art-toolbar #visualizerPalette:focus-visible{outline:2px sol
    ボタンの行はジャケットと同じ幅(--art-size。music-player-core.js が測る)にして、右端に寄せる */
 body.view-now #now,body.view-now #now.no-track{grid-template-rows:repeat(7,auto)!important;align-content:center!important}
 body.view-now #now>.art-toolbar{justify-self:center!important;align-self:end!important;width:var(--art-size,100%)!important;justify-content:flex-end}
+
+/* オンラインのタブ(2026-11-23)。ローカルと同じく、見出しと URL の欄は止めて、曲の一覧だけを動かす */
+body.view-online{height:100dvh;overflow:hidden}
+body.view-online .app{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+body.view-online .tabs{flex:0 0 auto}
+body.view-online main{flex:1;min-height:0;display:flex;flex-direction:column}
+body.view-online #online{display:flex;flex-direction:column;flex:1;min-height:0}
+body.view-online #online>.line,body.view-online #urlAddForm{flex:0 0 auto}
+body.view-online #onlineTracks{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;touch-action:pan-y}
+body.view-online #online .library-footnote{display:none}
+#online>.line:first-child{flex-wrap:wrap;row-gap:10px}
+#online>.line:first-child>h2{margin:0}
+@media (max-width:600px){
+ #library .library-add{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #online>.line:first-child{padding-top:8px}
+}
+/* 再生キューのタブの件数 */
+.tab-count{display:inline-block;min-width:1.5em;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accentText);font-size:12px;line-height:1.6;text-align:center;vertical-align:1px}
+.tab-count[hidden]{display:none}
+/* 操作の後の短い動き(2026-11-23、R-20)。押した・足した行は一瞬光り、キューに足すと ＋ が ✓ に、保存すると ↓ が回って ✓ になる */
+@keyframes mp-row-glow{from{background-color:color-mix(in srgb,var(--accent) 38%,transparent)}to{background-color:transparent}}
+@keyframes mp-pop{0%{transform:scale(.6)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes mp-spin-in{from{transform:rotate(-200deg) scale(.4);opacity:.3}to{transform:none;opacity:1}}
+.song.flash-played{animation:mp-row-glow .7s ease-out}
+.song.flash-added{animation:mp-row-glow .9s ease-out}
+.btn.flash-queued{animation:mp-pop .35s ease-out;color:var(--accent)}
+.btn.flash-saved{animation:mp-spin-in .45s ease-out;color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.song.flash-played,.song.flash-added,.btn.flash-queued,.btn.flash-saved{animation:none}}

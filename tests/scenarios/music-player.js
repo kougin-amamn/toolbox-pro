@@ -666,6 +666,109 @@ function makeRichWav(seconds = 6) {
       problems.push('3D シェーダーの失敗の時: ' + JSON.stringify(fallback));
     problems.push(...splitErrors(fifth.logs).real);
 
+    // ローカルとオンラインのタブ(R-19)と、操作の後の動き(R-20)(2026-11-23)
+    const tabsPage = await site.open('tools/music-player/music-player.html', { wait: 500 });
+    tabsPage.page.on('dialog', (d) => d.accept());
+    await tabsPage.page.setInputFiles('#files', [savedFile, unsavedFile, otherFile]);
+    await tabsPage.page.waitForFunction(
+      () => document.querySelectorAll('#tracks .song').length === 3,
+    );
+    const tabsResult = await tabsPage.page.evaluate(async (base) => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const out = {};
+      out.tabs = [...document.querySelectorAll('.tabs [data-view]')].map((b) =>
+        b.textContent.replace(/\d+$/, ''),
+      );
+      out.addUrlButton = !!document.getElementById('addUrl');
+      view('online');
+      out.formShown =
+        !document.getElementById('urlAddForm').hidden &&
+        document.getElementById('urlAddForm').offsetParent !== null;
+      out.libraryHidden = document.getElementById('library').hidden;
+      for (const name of ['first', 'second']) {
+        document.getElementById('audioUrl').value = base + '/missing-' + name + '.mp3';
+        document.querySelector('#urlAddForm button[type=submit]').click();
+      }
+      out.onlineRows = document.querySelectorAll('#onlineTracks .song').length;
+      out.addedFlash = document
+        .querySelector('#onlineTracks .song:last-child')
+        .classList.contains('flash-added');
+      out.localRows = document.querySelectorAll('#tracks .song').length;
+      out.counts = [
+        document.getElementById('count').textContent,
+        document.getElementById('onlineCount').textContent,
+      ];
+      // ローカルの1曲目を押すと、ローカルの残りだけがキューに入る
+      view('library');
+      document.querySelector('#tracks .song').click();
+      out.playedFlash = document.querySelector('#tracks .song').classList.contains('flash-played');
+      out.localQueue = queue.map((t) => (t.url ? 'url' : 'local'));
+      out.badge = document.getElementById('queueBadge').textContent;
+      // ＋ は一瞬 ✓ になり、件数が増える
+      const plus = () =>
+        document.querySelectorAll('#tracks .song')[2].querySelector('[data-action=enqueue]');
+      plus().click();
+      out.queuedNow = [
+        plus().textContent,
+        plus().classList.contains('flash-queued'),
+        document.getElementById('queueBadge').textContent,
+      ];
+      await wait(900);
+      out.queuedLater = plus().textContent;
+      // オンラインの1曲目を押すと、オンラインの残りだけがキューに入る
+      view('online');
+      document.querySelector('#onlineTracks .song').click();
+      out.onlineQueue = queue.map((t) => (t.url ? 'url' : 'local'));
+      // 削除: 行が薄くなってから消える
+      const row = document.querySelector('#onlineTracks .song:last-child');
+      row.querySelector('[data-action=delete]').click();
+      await wait(120);
+      out.fading = Number(getComputedStyle(row).opacity) < 1 && row.isConnected;
+      await wait(500);
+      out.onlineAfterDelete = document.querySelectorAll('#onlineTracks .song').length;
+      return out;
+    }, site.base);
+    if (
+      tabsResult.tabs.join(',') !== '再生中,ローカル,オンライン,アルバム,プレイリスト,再生キュー' ||
+      tabsResult.addUrlButton ||
+      !tabsResult.formShown ||
+      !tabsResult.libraryHidden ||
+      tabsResult.onlineRows !== 2 ||
+      tabsResult.localRows !== 3 ||
+      tabsResult.counts.join() !== '3 曲,2 曲' ||
+      tabsResult.localQueue.join() !== 'local,local' ||
+      tabsResult.onlineQueue.join() !== 'url' ||
+      tabsResult.badge !== '2' ||
+      tabsResult.onlineAfterDelete !== 1
+    )
+      problems.push('ローカルとオンラインのタブ: ' + JSON.stringify(tabsResult));
+    if (
+      !tabsResult.addedFlash ||
+      !tabsResult.playedFlash ||
+      tabsResult.queuedNow.join() !== '✓,true,3' ||
+      tabsResult.queuedLater !== '＋' ||
+      !tabsResult.fading
+    )
+      problems.push('操作の後の動き: ' + JSON.stringify(tabsResult));
+    // 動きを減らす設定: ✓ には変わるが、動かない。削除はすぐ消える
+    await tabsPage.page.emulateMedia({ reducedMotion: 'reduce' });
+    const calm = await tabsPage.page.evaluate(async () => {
+      view('library');
+      const plus = () =>
+        document.querySelectorAll('#tracks .song')[1].querySelector('[data-action=enqueue]');
+      plus().click();
+      const result = {
+        text: plus().textContent,
+        animation: getComputedStyle(plus()).animationName,
+      };
+      document.querySelector('#tracks .song:last-child [data-action=delete]').click();
+      await new Promise((r) => setTimeout(r, 60));
+      result.rows = document.querySelectorAll('#tracks .song').length;
+      return result;
+    });
+    if (calm.text !== '✓' || calm.animation !== 'none' || calm.rows !== 2)
+      problems.push('動きを減らす設定の時: ' + JSON.stringify(calm));
+
     // 曲を選ぶ前の狭い画面(360px)の並び(2026-11-23): ライブラリの見出しの下に3つのボタンが同じ幅で1行、
     // 件数は1つだけ、再生キューの選んでいるボタンは地と文字の色が違う
     const narrow = await site.open('tools/music-player/music-player.html', {
