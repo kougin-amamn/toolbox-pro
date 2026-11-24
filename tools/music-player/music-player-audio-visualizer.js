@@ -115,15 +115,8 @@
     drawBars(view, values, kind === 'segments');
   }
 
-  /* 周波数を COUNT 本の 0〜1 に。低い音ほど細かく見るよう、指数 1.7 で間隔を広げ、上の2割(高すぎる音)は使わない */
-  function spectrumOf(analyser) {
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    analyser.getByteFrequencyData(data);
-    return Array.from({ length: COUNT }, (_, i) => {
-      const bin = Math.floor(Math.pow(i / COUNT, 1.7) * data.length * 0.8);
-      return data[Math.min(data.length - 1, bin)] / 255;
-    });
-  }
+  /* 周波数を COUNT 本の 0〜1 に(柱の高さの共通の基準 music-player-spectrum.js、R-27) */
+  const spectrumOf = (analyser) => root.MusicSpectrum.levels(analyser, COUNT);
 
   /* 横に並ぶ i 本目の柱の左端と幅(柱の間を約12%空ける) */
   function columnOf(i, w, dpr) {

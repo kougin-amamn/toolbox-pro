@@ -8,8 +8,6 @@
     ROWS = 24,
     WIDTH = 18,
     DEPTH = 18;
-  const MIN_HZ = 40,
-    MAX_HZ = 16000;
   const BASE_H = 0.1,
     SILENCE = 0.025,
     MAX_H = 5; // 柱の最大の高さ。2026-11-22 に 8.4 → 5(低くした分カメラを寄せ、スマホで柱を大きく見せる)。色の目盛りもこの高さで赤
@@ -44,12 +42,7 @@
   const DEBUG = new URLSearchParams(root.location.search).has('debug');
   const values = new Float32Array(BANDS * ROWS); // 行0 が最新
   const times = new Float64Array(ROWS).fill(-1e6);
-  const spectrum = new Float32Array(BANDS);
-  const lowBins = new Uint16Array(BANDS),
-    highBins = new Uint16Array(BANDS);
-  let binsFor = '',
-    frequency = null,
-    lastSlot = -Infinity,
+  let lastSlot = -Infinity,
     lastTime = -1,
     lastTrack = null;
 
@@ -163,8 +156,8 @@
     if (!DEBUG || performance.now() - debugTimer < 500) return;
     debugTimer = performance.now();
     let loudest = 0;
-    if (frequency)
-      for (let i = 0; i < frequency.length; i++) loudest = Math.max(loudest, frequency[i]);
+    for (let i = 0; i < BANDS; i++) loudest = Math.max(loudest, values[i]);
+    loudest = Math.round(loudest * 100);
     say(
       '描画 ' +
         renders +
@@ -174,7 +167,7 @@
         activeBars +
         '・音 ' +
         loudest +
-        '/255・' +
+        '%・' +
         (analyser ? analyser.context.state : '解析なし') +
         '・シェーダー ' +
         (shaderFailed ? '失敗→1本ずつの色' : 'OK') +
@@ -203,21 +196,6 @@
     draw();
   }
 
-  // 40Hz〜16kHz を対数で24帯域に分ける
-  function prepareBins(analyser) {
-    const key = analyser.frequencyBinCount + '@' + analyser.context.sampleRate;
-    if (key === binsFor) return;
-    binsFor = key;
-    frequency = new Uint8Array(analyser.frequencyBinCount);
-    const hzPerBin = analyser.context.sampleRate / 2 / frequency.length;
-    for (let b = 0; b < BANDS; b++) {
-      const lo = MIN_HZ * Math.pow(MAX_HZ / MIN_HZ, b / BANDS);
-      const hi = MIN_HZ * Math.pow(MAX_HZ / MIN_HZ, (b + 1) / BANDS);
-      lowBins[b] = Math.min(frequency.length - 1, Math.floor(lo / hzPerBin));
-      highBins[b] = Math.min(frequency.length, Math.max(lowBins[b] + 1, Math.ceil(hi / hzPerBin)));
-    }
-  }
-
   function reset() {
     values.fill(0);
     times.fill(-1e6);
@@ -228,13 +206,8 @@
   function capture(analyser, time) {
     const slot = Math.floor(time / SLOT);
     if (slot <= lastSlot) return;
-    prepareBins(analyser);
-    analyser.getByteFrequencyData(frequency);
-    for (let b = 0; b < BANDS; b++) {
-      let sum = 0;
-      for (let k = lowBins[b]; k < highBins[b]; k++) sum += frequency[k];
-      spectrum[b] = Math.min(1, Math.pow(sum / (highBins[b] - lowBins[b]) / 255, 1.45));
-    }
+    // 強さは全部の表示で共通の基準(music-player-spectrum.js、R-27)
+    const spectrum = root.MusicSpectrum.levels(analyser, BANDS);
     for (let i = Math.max(lastSlot + 1, slot - ROWS + 1); i <= slot; i++) {
       values.copyWithin(BANDS, 0, BANDS * (ROWS - 1));
       times.copyWithin(1, 0, ROWS - 1);

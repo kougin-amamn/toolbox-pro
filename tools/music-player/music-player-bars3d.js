@@ -1,6 +1,6 @@
 /* 3D バー(2026-11-24。docs/design/music-player.md の R-25)。window.MusicBars3D
    利用者の試作「3D オーディオバー」を元にした物。左が低音・右が高音の柱を1列に並べ、今の音の強さで伸ばす。
-   試作から変えた所(既存の決まりに合わせた): 本数は 2D と同じ24本、色は柱の中の高さのヒート(3D と同じ7色)、
+   試作から変えた所(既存の決まりに合わせた): 本数は 2D と同じ24本、高さの基準は全部の表示で共通(R-27)、色は柱の中の高さのヒート(3D と同じ7色)、
    背景は透明、光と描く細かさは 3D と同じ(music-player-3d-common.js)、音は再生中の音の解析(visualAnalyser)を共用、
    視点は 斜め・正面・真上 の切り替え。描くのは再生中の各フレームと、視点・大きさが変わった時だけ */
 (function (root) {
@@ -9,8 +9,6 @@
   const COUNT = 24; // 2D と同じ本数(R-24)
   const SPACING = 2; // 柱の間隔。試作(48本・間隔1)と同じ幅に並べる
   const MAX_H = 8; // 柱の最大の高さ。色の目盛りもこの高さで赤
-  const MIN_HZ = 45,
-    MAX_HZ = 15000;
   const CAMERAS = [
     { name: '斜め', position: [13, 13, 41], target: [0, 3.2, 0] },
     { name: '正面', position: [0, 4, 41], target: [0, 3.2, 0] },
@@ -34,9 +32,6 @@
   let cameraIndex = 0,
     renders = 0,
     lastTrack = null;
-  let spectrum = null,
-    bands = null,
-    bandsFor = '';
 
   function say(text) {
     if (!status) return;
@@ -152,34 +147,14 @@
     renders++;
   }
 
-  // 45Hz〜15kHz を対数で24本に分ける。狭い低音で FFT の点が入らない柱は、いちばん近い点を使う(3D グリッドと同じ)
-  function prepareBands(analyser) {
-    const key = analyser.frequencyBinCount + '@' + analyser.context.sampleRate;
-    if (key === bandsFor) return;
-    bandsFor = key;
-    spectrum = new Uint8Array(analyser.frequencyBinCount);
-    const hzPerBin = analyser.context.sampleRate / 2 / spectrum.length;
-    const maxHz = Math.min(MAX_HZ, analyser.context.sampleRate / 2);
-    const binAt = (step) => (MIN_HZ * Math.pow(maxHz / MIN_HZ, step / COUNT)) / hzPerBin;
-    bands = Array.from({ length: COUNT }, (_, i) => {
-      const first = Math.min(spectrum.length - 1, Math.ceil(binAt(i)));
-      const end = Math.min(spectrum.length, Math.ceil(binAt(i + 1)));
-      if (first < end) return [first, end];
-      const nearest = Math.min(spectrum.length - 1, Math.round(binAt(i + 0.5)));
-      return [nearest, nearest + 1];
-    });
-  }
-
   /* 柱の高さを今の音にする。音が無い時は柱を隠す */
   function update(analyser) {
-    prepareBands(analyser);
-    analyser.getByteFrequencyData(spectrum);
+    // 高さの共通の基準(music-player-spectrum.js、R-27)
+    const levels = root.MusicSpectrum.levels(analyser, COUNT);
     let signal = false;
     for (let i = 0; i < COUNT; i++) {
-      let peak = 0;
-      for (let k = bands[i][0]; k < bands[i][1]; k++) peak = Math.max(peak, spectrum[k]);
-      signal ||= peak > 0;
-      const height = Math.max(0.001, (MAX_H * peak) / 255);
+      signal ||= levels[i] > 0;
+      const height = Math.max(0.001, MAX_H * levels[i]);
       dummy.position.set((i - (COUNT - 1) / 2) * SPACING, height / 2, 0);
       dummy.scale.set(1, height, 1);
       dummy.updateMatrix();

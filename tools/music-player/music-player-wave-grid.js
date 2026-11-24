@@ -13,10 +13,7 @@
     ROWS = 49,
     WIDTH = 18,
     DEPTH = 15;
-  const MIN_HZ = 45,
-    MAX_HZ = 15000,
-    MIN_DB = -92,
-    MAX_DB = -20;
+  const MAX_H = 3.8; // 格子の最大の高さ
   const SLOT = 0.06; // 秒。1行の間隔(49行で約2.9秒)
   const FLOOR = 0.055; // 両端がこれ以下の線は描かない(平らな底を見せない)
   const SMOOTH = 0.85; // 近くの帯域・行の平均を混ぜる割合(ピークを15%残す)
@@ -67,9 +64,6 @@
     lastSlot = -Infinity,
     lastTime = -1,
     lastTrack = null;
-  let spectrum = null,
-    bands = null,
-    bandsFor = '';
 
   function say(text) {
     if (!status) return;
@@ -307,26 +301,6 @@
     draw();
   }
 
-  // 45Hz〜15kHz を対数で48帯域に分ける。狭い低音で FFT の点が入らない帯域は、いちばん近い点を使う
-  function prepareBands(analyser) {
-    const key = analyser.frequencyBinCount + '@' + analyser.context.sampleRate;
-    if (key === bandsFor) return;
-    bandsFor = key;
-    spectrum = new Float32Array(analyser.frequencyBinCount);
-    const hzPerBin = analyser.context.sampleRate / 2 / spectrum.length;
-    const maxHz = Math.min(MAX_HZ, analyser.context.sampleRate / 2);
-    const end = Math.min(spectrum.length, Math.floor(maxHz / hzPerBin) + 1);
-    const first = Math.ceil(MIN_HZ / hzPerBin);
-    const binAt = (step) => (MIN_HZ * Math.pow(maxHz / MIN_HZ, step / BANDS)) / hzPerBin;
-    const edges = Array.from({ length: BANDS + 1 }, (_, i) =>
-      i === BANDS ? end : Math.min(end, Math.ceil(binAt(i))),
-    );
-    bands = Array.from({ length: BANDS }, (_, b) => {
-      if (edges[b] < edges[b + 1]) return [edges[b], edges[b + 1]];
-      const nearest = Math.max(first, Math.min(end - 1, Math.round(binAt(b + 0.5))));
-      return [nearest, nearest + 1];
-    });
-  }
   const average = (b, radius) => {
     const from = Math.max(0, b - radius),
       to = Math.min(BANDS, b + radius + 1);
@@ -339,17 +313,14 @@
     lastSlot = -Infinity;
   }
 
-  // 1行足す。帯域ごとに一番強い点を dB で 0〜1 にし、近くの帯域の平均も覚える
+  // 1行足す。強さは全部の表示で共通の基準(music-player-spectrum.js、R-27)。近くの帯域の平均も覚える(格子の面をならすため)
   function capture(analyser) {
-    prepareBands(analyser);
-    analyser.getFloatFrequencyData(spectrum);
+    const now = root.MusicSpectrum.levels(analyser, BANDS);
     latest = (latest + 1) % ROWS;
     filled = Math.min(ROWS, filled + 1);
     const offset = latest * BANDS;
     for (let b = 0; b < BANDS; b++) {
-      let peak = -Infinity;
-      for (let k = bands[b][0]; k < bands[b][1]; k++) peak = Math.max(peak, spectrum[k]);
-      const level = Math.min(1, Math.max(0, (peak - MIN_DB) / (MAX_DB - MIN_DB)));
+      const level = now[b];
       peaks[offset + b] = level;
       prefix[b + 1] = prefix[b] + level;
     }
@@ -393,8 +364,7 @@
     let count = 0;
     const xOf = (b) => (b / (BANDS - 1) - 0.5) * WIDTH,
       zOf = (row) => (row / (ROWS - 1) - 0.5) * DEPTH;
-    for (let i = firstRow * BANDS; i < ROWS * BANDS; i++)
-      heights[i] = 3.8 * Math.pow(levels[i], 1.6) - 0.6;
+    for (let i = firstRow * BANDS; i < ROWS * BANDS; i++) heights[i] = MAX_H * levels[i] - 0.6; // 高さの曲がり方は共通の基準のまま(R-27)
     const edge = (from, to, rowFrom, bandFrom, rowTo, bandTo) => {
       if (Math.max(levels[from], levels[to]) <= FLOOR) return;
       const o = count * 6;
