@@ -6,7 +6,7 @@
    時間は再生の時刻で数える(一時停止で止まり、戻すと空にする)。描くのは行が増えた時・視点・大きさが変わった時だけ */
 (function (root) {
   'use strict';
-  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  const { THREE_URL } = root.Music3D; // three.js の版は music-player-3d-common.js
   /* 発光の部品。中で 'three' を読むので、music-player.html の importmap で THREE_URL と同じ物にしている */
   const ADDONS_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/';
   const BANDS = 48,
@@ -20,7 +20,6 @@
   const SLOT = 0.06; // 秒。1行の間隔(49行で約2.9秒)
   const FLOOR = 0.055; // 両端がこれ以下の線は描かない(平らな底を見せない)
   const SMOOTH = 0.85; // 近くの帯域・行の平均を混ぜる割合(ピークを15%残す)
-  const PIXEL_BUDGET = 1000000;
   // 弱い音の青から強い音の赤まで、7つの色を補間する(試作と同じ)
   const PALETTE = [
     [0.0, 0x2352d4],
@@ -290,11 +289,7 @@
     const width = renderer.domElement.clientWidth,
       height = renderer.domElement.clientHeight;
     if (!width || !height) return;
-    const ratio = Math.min(
-      root.devicePixelRatio || 1,
-      2,
-      Math.sqrt(PIXEL_BUDGET / (width * height)),
-    );
+    const ratio = root.Music3D.pixelRatioFor(width, height);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     if (composer) {

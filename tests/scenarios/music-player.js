@@ -560,9 +560,9 @@ function makeRichWav(seconds = 6) {
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();
-    // 床(格子と土台の板)は描かない
+    // 床(格子と土台の板)は描かない。まとめた柱は 3D と、途中で通った 3D バーの2つだけ
     const floor = await p3.evaluate(() => window.__threeObjects);
-    if (floor.grid || floor.instanced !== 1)
+    if (floor.grid || floor.instanced !== 2)
       problems.push('3D の床が残っている: ' + JSON.stringify(floor));
     if (
       !chosen.label.includes('3D') ||
@@ -604,7 +604,53 @@ function makeRichWav(seconds = 6) {
     });
     if (!view3d.label.startsWith('視点：正面') || view3d.drew !== 1)
       problems.push('3D の視点: ' + JSON.stringify(view3d));
-    // R-22 3D グリッド: 3D の次。発光の部品を読み、再生中は行が増えた時だけ描く。視点は斜めから。次はアルバムアート
+    // R-25 3D バー: 3D の次。24本、柱の中の高さの色(3D と同じシェーダー)、背景は透明、再生中は毎フレーム描く、止まると描かない
+    const bars3d = await p3.evaluate(async () => {
+      const toggle = document.getElementById('visualizerToggle');
+      toggle.click();
+      await new Promise((r) => setTimeout(r, 400));
+      const result = {
+        label: toggle.getAttribute('aria-label'),
+        shown: !document.getElementById('bars3d').hidden,
+        others:
+          !document.getElementById('waterfall').hidden ||
+          !document.getElementById('waveGrid').hidden,
+        canvas: !!document.querySelector('#bars3d canvas'),
+        camera: document.getElementById('waterfallCamera').getAttribute('aria-label'),
+        count: MusicBars3D.count,
+        transparent:
+          window.__renderers.at(-1).options.alpha && window.__renderers.at(-1).clearAlpha === 0,
+      };
+      audio.currentTime = 0; // 前の確認で曲の終わり近くまで進んでいるので、頭から
+      if (audio.paused) await audio.play();
+      const r0 = MusicBars3D.renders;
+      await new Promise((r) => setTimeout(r, 1000));
+      result.renders = MusicBars3D.renders - r0;
+      result.visibleBars = MusicBars3D.visibleBars;
+      audio.pause();
+      await new Promise((r) => setTimeout(r, 200));
+      const r1 = MusicBars3D.renders;
+      await new Promise((r) => setTimeout(r, 400));
+      result.idle = MusicBars3D.renders - r1;
+      document.getElementById('waterfallCamera').click();
+      result.nextCamera = document.getElementById('waterfallCamera').getAttribute('aria-label');
+      return result;
+    });
+    if (
+      !bars3d.label.includes('3D バー') ||
+      !bars3d.shown ||
+      bars3d.others ||
+      !bars3d.canvas ||
+      !bars3d.camera.startsWith('視点：斜め') ||
+      bars3d.count !== 24 ||
+      !bars3d.transparent ||
+      bars3d.renders < 20 ||
+      bars3d.visibleBars !== 24 ||
+      bars3d.idle > 0 ||
+      !bars3d.nextCamera.startsWith('視点：正面')
+    )
+      problems.push('3D バー: ' + JSON.stringify(bars3d));
+    // R-22 3D グリッド: 3D バーの次。発光の部品を読み、再生中は行が増えた時だけ描く。視点は斜めから。次はアルバムアート
     const grid = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
       toggle.click();
@@ -618,6 +664,7 @@ function makeRichWav(seconds = 6) {
         cameraShown: !document.getElementById('waterfallCamera').hidden,
         palette: document.getElementById('visualizerPalette').hidden,
       };
+      audio.currentTime = 0; // 前の確認で曲の終わり近くまで進んでいるので、頭から
       if (audio.paused) await audio.play();
       const r0 = window.__threeRenders;
       await new Promise((r) => setTimeout(r, 1500));
@@ -743,6 +790,21 @@ function makeRichWav(seconds = 6) {
       !/描画 \d+ 回.*シェーダー 失敗/.test(fallback.debug)
     )
       problems.push('3D シェーダーの失敗の時: ' + JSON.stringify(fallback));
+    // 3D バーも、シェーダーを組み立てられない時は柱1本ずつ1色で塗って描き続ける
+    const barsFallback = await fifth.page.evaluate(async () => {
+      document.getElementById('visualizerToggle').click();
+      await new Promise((r) => setTimeout(r, 400));
+      audio.currentTime = 0;
+      if (audio.paused) await audio.play();
+      await new Promise((r) => setTimeout(r, 600));
+      return {
+        label: document.getElementById('visualizerToggle').getAttribute('aria-label'),
+        failed: MusicBars3D.shaderFailed,
+        bars: MusicBars3D.visibleBars,
+      };
+    });
+    if (!barsFallback.label.includes('3D バー') || !barsFallback.failed || barsFallback.bars !== 24)
+      problems.push('3D バーのシェーダーの失敗の時: ' + JSON.stringify(barsFallback));
     problems.push(...splitErrors(fifth.logs).real);
 
     // ローカルとオンラインのタブ(R-19)と、操作の後の動き(R-20)(2026-11-23)

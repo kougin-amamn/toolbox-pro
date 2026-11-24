@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3Dオーディオバー</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #090e18;
+      color: #eaf5ff;
+      font-family: system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(14px, 4vw, 42px); }
+    main { max-width: 1080px; margin: 0 auto; }
+    h1 { margin: 0 0 16px; font-size: clamp(1.35rem, 4vw, 2.1rem); }
+    #stage {
+      height: clamp(220px, 57svh, 530px);
+      overflow: hidden;
+      border: 1px solid #273a52;
+      border-radius: 18px;
+      background: #0b1323;
+    }
+    canvas { display: block; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .picker {
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: #9beaff;
+      color: #081829;
+      font-weight: 650;
+    }
+    .picker:focus-within { outline: 2px solid #9beaff; outline-offset: 4px; }
+    .picker input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    audio { width: min(100%, 340px); }
+    #status { color: #b9cde4; overflow-wrap: anywhere; }
+    #status:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>3Dオーディオバー</h1>
+    <div id="stage" role="img" aria-label="左が低音、右が高音の3Dスペクトラム"></div>
+    <div class="controls">
+      <label class="picker">音源を選ぶ
+        <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" disabled>
+      </label>
+      <audio id="audio" controls hidden aria-label="選択した音源の再生"></audio>
+    </div>
+    <p id="status" role="status">3D表示を準備しています…</p>
+  </main>
+  <script type="module">
+    const BAR_COUNT = 48;
+    const MAX_HEIGHT = 8;
+    const FFT_SIZE = 4096;
+
+    const stage = document.querySelector('#stage');
+    const fileInput = document.querySelector('#file');
+    const audio = document.querySelector('#audio');
+    const status = document.querySelector('#status');
+
+    try {
+      const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+      start(THREE);
+    } catch (error) {
+      status.textContent = '3D表示を開始できません。通信状態とブラウザのWebGL 2対応を確認してください。';
+      console.error(error);
+    }
+
+    function start(THREE) {
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      stage.append(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#0b1323');
+      const camera = new THREE.OrthographicCamera(-26, 26, 10, -10, 0.1, 150);
+      camera.position.set(13, 13, 41);
+      camera.lookAt(0, 3.2, 0);
+
+      scene.add(new THREE.HemisphereLight(0xe2f6ff, 0x27344c, 1.8));
+      const light = new THREE.DirectionalLight(0xffffff, 1.9);
+      light.position.set(-10, 18, 8);
+      scene.add(light);
+
+      // 48本で頂点データと材質を共有し、棒ごとの高さだけを更新する。
+      const geometry = new THREE.BoxGeometry(0.76, 1, 1.4);
+      geometry.translate(0, 0.5, 0); // 根元を y = 0 に固定。
+      const material = new THREE.MeshLambertMaterial();
+      const bars = new THREE.InstancedMesh(geometry, material, BAR_COUNT);
+      bars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      bars.frustumCulled = false;
+      bars.visible = false;
+      scene.add(bars);
+
+      const lowColor = new THREE.Color('#4d81ff');
+      const highColor = new THREE.Color('#55edba');
+      const color = new THREE.Color();
+      const transform = new THREE.Object3D();
+      for (let i = 0; i < BAR_COUNT; i++) {
+        bars.setColorAt(i, color.copy(lowColor).lerp(highColor, i / (BAR_COUNT - 1)));
+      }
+      bars.instanceColor.needsUpdate = true;
+
+      let context;
+      let analyser;
+      let bins;
+      let bands;
+      let sourceUrl;
+      let needsRender = true;
+
+      function clearBars() {
+        bars.visible = false;
+        needsRender = true;
+      }
+
+      function resize() {
+        const width = stage.clientWidth;
+        const height = stage.clientHeight;
+        if (!width || !height) return;
+        const aspect = width / height;
+        const halfHeight = Math.max(6.8, 25.5 / aspect);
+        camera.left = -aspect * halfHeight;
+        camera.right = aspect * halfHeight;
+        camera.top = halfHeight;
+        camera.bottom = -halfHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+        needsRender = true;
+      }
+
+      new ResizeObserver(resize).observe(stage);
+      resize();
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+        fileInput.value = '';
+        audio.pause();
+        if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+        sourceUrl = URL.createObjectURL(file);
+        audio.src = sourceUrl;
+        audio.hidden = false;
+        status.textContent = file.name + ' を選択しました。再生してください。';
+        clearBars();
+      });
+
+      audio.addEventListener('play', async () => {
+        const playingUrl = sourceUrl;
+        try {
+          if (!context) {
+            context = new AudioContext();
+            analyser = context.createAnalyser();
+            analyser.fftSize = FFT_SIZE;
+            analyser.smoothingTimeConstant = 0.65;
+            context.createMediaElementSource(audio).connect(analyser);
+            analyser.connect(context.destination);
+            bins = new Uint8Array(analyser.frequencyBinCount);
+            bands = createBands(context.sampleRate, bins.length);
+          }
+          await context.resume();
+          if (sourceUrl === playingUrl && !audio.error) status.textContent = '';
+        } catch (error) {
+          if (sourceUrl === playingUrl) status.textContent = '音声解析を開始できませんでした。';
+          console.error(error);
+        }
+      });
+
+      audio.addEventListener('ended', clearBars);
+      audio.addEventListener('seeking', clearBars);
+      audio.addEventListener('error', () => {
+        clearBars();
+        status.textContent = 'この音源を読み込めません。別のファイルを選んでください。';
+      });
+
+      renderer.setAnimationLoop(() => {
+        if (context?.state === 'running' && !audio.paused && !audio.seeking && !audio.ended && !audio.error) {
+          analyser.getByteFrequencyData(bins);
+          updateBars(bars, transform, bands, bins);
+          needsRender = true;
+        }
+        if (needsRender) {
+          renderer.render(scene, camera);
+          needsRender = false;
+        }
+      });
+
+      fileInput.disabled = false;
+      status.textContent = '音源を選んで再生してください。';
+    }
+
+    function createBands(sampleRate, binCount) {
+      const binWidthHz = sampleRate / FFT_SIZE;
+      const lowHz = 45;
+      const highHz = Math.min(15000, sampleRate / 2);
+      const logBin = step => lowHz * (highHz / lowHz) ** (step / BAR_COUNT) / binWidthHz;
+
+      return Array.from({ length: BAR_COUNT }, (_, i) => {
+        const first = Math.min(binCount - 1, Math.ceil(logBin(i)));
+        const end = Math.min(binCount, Math.ceil(logBin(i + 1)));
+        if (first < end) return { first, end };
+
+        const nearest = Math.min(binCount - 1, Math.round(logBin(i + 0.5)));
+        return { first: nearest, end: nearest + 1 };
+      });
+    }
+
+    function updateBars(bars, transform, bands, bins) {
+      let hasSignal = false;
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const { first, end } = bands[i];
+        let peak = 0;
+        for (let bin = first; bin < end; bin++) {
+          peak = Math.max(peak, bins[bin]);
+        }
+        hasSignal ||= peak > 0;
+        transform.position.x = i - (BAR_COUNT - 1) / 2;
+        transform.scale.y = Math.max(0.001, MAX_HEIGHT * peak / 255);
+        transform.updateMatrix();
+        bars.setMatrixAt(i, transform.matrix);
+      }
+      bars.instanceMatrix.needsUpdate = true;
+      bars.visible = hasSignal;
+    }
+  </script>
+</body>
+</html>

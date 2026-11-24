@@ -171,10 +171,11 @@ try {
     Math.min(7, Number(localStorage.getItem('music-player-visual-palette')) || 0),
   );
 } catch (e) {}
-/* 3D の種類は、2D の種類の後ろに置く(3D ウォーターフォール: music-player-waterfall.js、3D グリッド: music-player-wave-grid.js)。
-   どちらも show・hide・frame・message・nextCamera・cameraName・ready を持つ */
+/* 3D の種類は、2D の種類の後ろに置く(3D: music-player-waterfall.js、3D バー: music-player-bars3d.js、
+   3D グリッド: music-player-wave-grid.js)。どれも show・hide・frame・message・nextCamera・cameraName・ready を持つ */
 const THREE_D = [
   { module: MusicWaterfall, host: 'waterfall' },
+  { module: MusicBars3D, host: 'bars3d' },
   { module: MusicWaveGrid, host: 'waveGrid' },
 ];
 const FIRST_3D = MusicVisualizer.labels.length,

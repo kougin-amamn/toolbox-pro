@@ -3,7 +3,7 @@
    一定の速さで奥へ流す(拍の同期は無し)。描くのは再生中の各フレームと、視点を変えた時・大きさが変わった時だけ。 */
 (function (root) {
   'use strict';
-  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  const { THREE_URL } = root.Music3D; // 版・光・柱の色の決まりは music-player-3d-common.js
   const BANDS = 24,
     ROWS = 24,
     WIDTH = 18,
@@ -12,7 +12,6 @@
     MAX_HZ = 16000;
   const BASE_H = 0.1,
     SILENCE = 0.025,
-    PIXEL_BUDGET = 1000000,
     MAX_H = 5; // 柱の最大の高さ。2026-11-22 に 8.4 → 5(低くした分カメラを寄せ、スマホで柱を大きく見せる)。色の目盛りもこの高さで赤
   const HISTORY = 2; // 秒。手前から奥まで流れる時間
   const SLOT = HISTORY / (ROWS - 1);
@@ -127,51 +126,11 @@
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
-    scene.add(new THREE.HemisphereLight(0x99bde8, 0x172133, 2.2));
-    const light = new THREE.DirectionalLight(0xffffff, 2);
-    light.position.set(-10, 24, 14);
-    scene.add(light);
+    root.Music3D.addLights(THREE, scene);
 
     const cube = new THREE.BoxGeometry(0.66, 1, 0.66); // 柱の間隔 0.78 に対して太め(2026-11-22 に 0.52 から。スマホで細く見えた)
-    const material = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.38,
-      metalness: 0.13,
-    });
-    // 柱の中の高さで色を決める(全部の柱で同じ目盛り)。藍・青・水色・緑・黄・橙・赤
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vBarHeight;')
-        .replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nvBarHeight = max(0.0, (position.y + 0.5) * instanceMatrix[1][1]);',
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          [
-            '#include <common>',
-            'varying float vBarHeight;',
-            'vec3 temperatureAtHeight(float y) {',
-            '  float x = clamp(y / ' + MAX_H.toFixed(1) + ', 0.0, 1.0);',
-            '  vec3 c0 = vec3(0.055, 0.075, 0.58), c1 = vec3(0.035, 0.29, 0.98), c2 = vec3(0.04, 0.78, 0.98),',
-            '       c3 = vec3(0.12, 0.84, 0.44), c4 = vec3(0.98, 0.88, 0.20), c5 = vec3(1.0, 0.43, 0.065), c6 = vec3(0.99, 0.065, 0.065);',
-            '  float segment = min(5.9999, x * 6.0);',
-            '  float f = smoothstep(0.0, 1.0, fract(segment));',
-            '  if (segment < 1.0) return mix(c0, c1, f);',
-            '  if (segment < 2.0) return mix(c1, c2, f);',
-            '  if (segment < 3.0) return mix(c2, c3, f);',
-            '  if (segment < 4.0) return mix(c3, c4, f);',
-            '  if (segment < 5.0) return mix(c4, c5, f);',
-            '  return mix(c5, c6, f);',
-            '}',
-          ].join('\n'),
-        )
-        .replace(
-          '#include <color_fragment>',
-          '#include <color_fragment>\ndiffuseColor.rgb *= temperatureAtHeight(vBarHeight);',
-        );
-    };
+    // 柱の中の高さで色を決める(全部の柱で同じ目盛り。MAX_H で赤)
+    const material = root.Music3D.heatMaterial(THREE, MAX_H);
     mesh = new THREE.InstancedMesh(cube, material, BANDS * ROWS);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     // three.js は、まとめた柱全体の大きさ(boundingSphere)を最初の描画で一度だけ計算して覚え、視界の外なら描かない。
@@ -191,38 +150,12 @@
   }
 
   // 高さ → 色(シェーダーと同じ7色)。シェーダーが使えない時の、柱1本ずつの色
-  const STOPS = [
-    [0.055, 0.075, 0.58],
-    [0.035, 0.29, 0.98],
-    [0.04, 0.78, 0.98],
-    [0.12, 0.84, 0.44],
-    [0.98, 0.88, 0.2],
-    [1.0, 0.43, 0.065],
-    [0.99, 0.065, 0.065],
-  ];
-  function colorAt(height) {
-    const segment = Math.min(5.9999, Math.max(0, Math.min(1, height / MAX_H)) * 6),
-      i = Math.floor(segment);
-    const t = segment - i,
-      f = t * t * (3 - 2 * t),
-      a = STOPS[i],
-      b = STOPS[i + 1];
-    return flatColor.setRGB(
-      a[0] + (b[0] - a[0]) * f,
-      a[1] + (b[1] - a[1]) * f,
-      a[2] + (b[2] - a[2]) * f,
-      THREE.SRGBColorSpace,
-    );
-  }
+  const colorAt = (height) => root.Music3D.heatColor(THREE, height, MAX_H, flatColor);
   function useFlatColors() {
     if (shaderFailed) return;
     shaderFailed = true;
     flatColor = new THREE.Color();
-    mesh.material = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.38,
-      metalness: 0.13,
-    });
+    mesh.material = root.Music3D.plainMaterial(THREE);
   }
 
   // ?debug を付けて開いた時だけ、描いた回数などを出す(実機で原因を探すため)
@@ -263,9 +196,7 @@
       height = renderer.domElement.clientHeight;
     if (!width || !height) return;
     // 描く細かさ: 画面の細かさに合わせ、最大 2 倍、かつ約 100 万画素まで(2026-11-22。一律 1.25 倍ではスマホで粗かった)
-    renderer.setPixelRatio(
-      Math.min(root.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height))),
-    );
+    renderer.setPixelRatio(root.Music3D.pixelRatioFor(width, height));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
