@@ -36,5 +36,15 @@ const spike = analyserOf((i) => (i === end - 1 ? 200 : i === first ? 50 : 0));
 assert.ok(Math.abs(S.levels(spike, 24)[20] - S.levelOf(200)) < 1e-6, '平均ではなく一番強い点');
 
 // 無音は全部 0、最大は全部 1
-assert.ok(S.levels(analyserOf(() => 0), 24).every((v) => v === 0));
-assert.ok(S.levels(analyserOf(() => 255), 48).every((v) => v === 1));
+assert.ok(
+  S.levels(
+    analyserOf(() => 0),
+    24,
+  ).every((v) => v === 0),
+);
+assert.ok(
+  S.levels(
+    analyserOf(() => 255),
+    48,
+  ).every((v) => v === 1),
+);
