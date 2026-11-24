@@ -164,7 +164,6 @@ function initEq() {
 }
 let visualStyle = 0,
   visualFrame = 0,
-  visualDensity = 0,
   visualPalette = 0;
 try {
   visualPalette = Math.max(
@@ -207,14 +206,7 @@ function drawVisualizer() {
     return;
   }
   if (shown3d()) shown3d().frame(visualAnalyser, audio.currentTime, current);
-  else
-    MusicVisualizer.render(
-      $('visualizerCanvas'),
-      visualAnalyser,
-      visualStyle,
-      visualDensity,
-      visualPalette,
-    );
+  else MusicVisualizer.render($('visualizerCanvas'), visualAnalyser, visualStyle, visualPalette);
   visualFrame = requestAnimationFrame(drawVisualizer);
 }
 function syncVisualizer() {
