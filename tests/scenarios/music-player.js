@@ -845,17 +845,19 @@ function makeRichWav(seconds = 6) {
       out.playedFlash = document.querySelector('#tracks .song').classList.contains('flash-played');
       out.localQueue = queue.map((t) => (t.url ? 'url' : 'local'));
       out.badge = document.getElementById('queueBadge').textContent;
-      // ＋ は一瞬 ✓ になり、件数が増える
+      // ＋ は一瞬 ✓ になり、件数が増える(アイコンは use の参照先で見る)
+      const iconOf = (button) =>
+        button.querySelector('use')?.getAttribute('href').split('#')[1] || button.textContent;
       const plus = () =>
         document.querySelectorAll('#tracks .song')[2].querySelector('[data-action=enqueue]');
       plus().click();
       out.queuedNow = [
-        plus().textContent,
+        iconOf(plus()),
         plus().classList.contains('flash-queued'),
         document.getElementById('queueBadge').textContent,
       ];
       await wait(900);
-      out.queuedLater = plus().textContent;
+      out.queuedLater = iconOf(plus());
       // 並べ替え(R-23): ローカルの一覧と、押した時の続きのキューが同じ順になる。選んだ順は覚える
       const rowNames = () =>
         [...document.querySelectorAll('#tracks .song')].map((row) =>
@@ -915,8 +917,8 @@ function makeRichWav(seconds = 6) {
     if (
       !tabsResult.addedFlash ||
       !tabsResult.playedFlash ||
-      tabsResult.queuedNow.join() !== '✓,true,3' ||
-      tabsResult.queuedLater !== '＋' ||
+      tabsResult.queuedNow.join() !== 'checkIcon,true,3' ||
+      tabsResult.queuedLater !== 'addIcon' ||
       !tabsResult.fading
     )
       problems.push('操作の後の動き: ' + JSON.stringify(tabsResult));
@@ -928,7 +930,7 @@ function makeRichWav(seconds = 6) {
         document.querySelectorAll('#tracks .song')[1].querySelector('[data-action=enqueue]');
       plus().click();
       const result = {
-        text: plus().textContent,
+        text: plus().querySelector('use')?.getAttribute('href').split('#')[1],
         animation: getComputedStyle(plus()).animationName,
       };
       document.querySelector('#tracks .song:last-child [data-action=delete]').click();
@@ -936,7 +938,7 @@ function makeRichWav(seconds = 6) {
       result.rows = document.querySelectorAll('#tracks .song').length;
       return result;
     });
-    if (calm.text !== '✓' || calm.animation !== 'none' || calm.rows !== 2)
+    if (calm.text !== 'checkIcon' || calm.animation !== 'none' || calm.rows !== 2)
       problems.push('動きを減らす設定の時: ' + JSON.stringify(calm));
 
     // 曲を選ぶ前の狭い画面(360px)の並び(2026-11-23): ライブラリの見出しの下に3つのボタンが同じ幅で1行、

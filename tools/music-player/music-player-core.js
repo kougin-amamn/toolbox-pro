@@ -40,7 +40,7 @@ function artHtml(t) {
   const url = t && artUrls.get(t.id);
   return url
     ? '<img src="' + url + '" alt="">'
-    : '<svg class="icon"><use href="./music-player-icons.svg#disc"/></svg>';
+    : '<svg class="icon"><use href="./music-player-icons.svg?v=20261124-9#disc"/></svg>';
 }
 function readTags(t) {
   if (!t?.file || !window.jsmediatags) return;
@@ -250,8 +250,8 @@ $('visualizerToggle').onclick = () => {
     .setAttribute(
       'href',
       active
-        ? './music-player-icons.svg#artModeIcon'
-        : './music-player-icons.svg#visualizerModeIcon',
+        ? './music-player-icons.svg?v=20261124-9#artModeIcon'
+        : './music-player-icons.svg?v=20261124-9#visualizerModeIcon',
     );
   const chosen3d = active ? THREE_D[visualStyle - FIRST_3D] : null;
   $('visualizerCanvas').hidden = !!chosen3d;
@@ -342,7 +342,7 @@ function closeVolume() {
   $('volumeToggle').setAttribute('aria-expanded', 'false');
 }
 function icon(btn, id) {
-  btn.querySelector('use').setAttribute('href', './music-player-icons.svg#' + id);
+  btn.querySelector('use').setAttribute('href', './music-player-icons.svg?v=20261124-9#' + id);
 }
 /* ジャケット(またはビジュアライザー)の幅を --art-size に入れる。右上のボタンの行を同じ幅にして、ジャケットの右上に置くため(2026-11-23) */
 (function syncArtSize() {

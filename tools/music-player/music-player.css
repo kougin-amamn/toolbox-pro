@@ -2845,3 +2845,14 @@ body.view-online #online .library-footnote {
     padding: 10px 8px;
   }
 }
+/* 文字とアイコンを並べるボタン(2026-11-24。「＋ 追加」の ＋ を文字からアイコンにした) */
+.btn.with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn.with-icon .icon {
+  width: 18px;
+  height: 18px;
+}

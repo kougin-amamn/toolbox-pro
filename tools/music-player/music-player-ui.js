@@ -75,6 +75,14 @@ function renderQueueBadge() {
     );
   shownQueueLength = queue.length;
 }
+/* ボタンのアイコン(music-player-icons.svg。形は参考のアイコン集 sample-site/ui-icons に合わせた、2026-11-24) */
+function iconHtml(name) {
+  return (
+    '<svg class="icon" aria-hidden="true"><use href="./music-player-icons.svg?v=20261124-9#' +
+    name +
+    '" /></svg>'
+  );
+}
 function hostOf(url) {
   try {
     return new URL(url).hostname;
@@ -181,7 +189,7 @@ function render() {
       '" aria-label="' +
       safe(t.name) +
       'をキューに追加">' +
-      (isFlashing('queued', t.id) ? '✓' : '＋') +
+      iconHtml(isFlashing('queued', t.id) ? 'checkIcon' : 'addIcon') +
       '</button><button class="btn square ghost save-status ' +
       (savedAudioIds.has(t.id) ? 'is-saved' : '') +
       flashAttrOf('saved', t.id) +
@@ -195,12 +203,14 @@ function render() {
       '" ' +
       (savedAudioIds.has(t.id) ? 'disabled' : '') +
       '>' +
-      (savedAudioIds.has(t.id) ? '✓' : '↓') +
+      iconHtml(savedAudioIds.has(t.id) ? 'checkIcon' : 'saveIcon') +
       '</button><button class="btn square ghost" data-action="delete" data-id="' +
       safe(t.id) +
       '" aria-label="' +
       safe(t.name) +
-      'を削除" title="ライブラリから削除">×</button></div></div>'
+      'を削除" title="ライブラリから削除">' +
+      iconHtml('deleteIcon') +
+      '</button></div></div>'
     );
   }
   $('tracks').innerHTML =
@@ -342,7 +352,7 @@ function render() {
   const modeIcons = ['normalModeIcon', 'shuffleIcon', 'repeatIcon', 'repeatOneIcon'];
   $('playMode')
     .querySelector('use')
-    .setAttribute('href', './music-player-icons.svg#' + modeIcons[playMode]);
+    .setAttribute('href', './music-player-icons.svg?v=20261124-9#' + modeIcons[playMode]);
   $('playMode').setAttribute(
     'aria-label',
     '再生モード：' + modeLabels[playMode] + '。タップで切り替え',
@@ -372,16 +382,24 @@ function render() {
               i +
               '" aria-label="上に移動" ' +
               (i === 0 ? 'disabled' : '') +
-              '>↑</button><button class="btn square ghost" data-action="down" data-index="' +
+              '>' +
+              iconHtml('upIcon') +
+              '</button><button class="btn square ghost" data-action="down" data-index="' +
               i +
               '" aria-label="下に移動" ' +
               (i === arr.length - 1 ? 'disabled' : '') +
-              '>↓</button><button class="btn square ghost" data-action="remove" data-index="' +
+              '>' +
+              iconHtml('downIcon') +
+              '</button><button class="btn square ghost" data-action="remove" data-index="' +
               i +
-              '" aria-label="キューから削除">×</button>'
+              '" aria-label="キューから削除">' +
+              iconHtml('closeIcon') +
+              '</button>'
             : '<button class="btn square ghost" data-action="historyAdd" data-index="' +
               i +
-              '" aria-label="キューに追加">＋</button>') +
+              '" aria-label="キューに追加">' +
+              iconHtml('addIcon') +
+              '</button>') +
           '</div></div>',
       )
       .join('') ||
