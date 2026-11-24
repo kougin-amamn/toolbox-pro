@@ -521,6 +521,53 @@ function makeRichWav(seconds = 6) {
       ringFill.litShare > 0.08
     )
       problems.push('円形折れ線(中を塗らない): ' + JSON.stringify(ringFill));
+    // R-24 柱の形(バー・棒・ミラーバー・円形バー・円形棒)は24本。線と塗り潰しは35点のまま
+    const pillarCount = await p3.evaluate(async () => {
+      const toggle = document.getElementById('visualizerToggle');
+      const canvas = document.getElementById('visualizerCanvas');
+      for (
+        let i = 0;
+        i < 30 && toggle.getAttribute('aria-label') !== '表示：棒形式。タップで次へ';
+        i++
+      )
+        toggle.click();
+      await new Promise((r) => setTimeout(r, 500));
+      const { width, height } = canvas;
+      const row = canvas
+        .getContext('2d')
+        .getImageData(0, Math.round(height * 0.915), width, 1).data;
+      let runs = 0,
+        inside = false;
+      for (let x = 0; x < width; x++) {
+        const lit = row[x * 4 + 3] > 40;
+        if (lit && !inside) runs++;
+        inside = lit;
+      }
+      const countOf = (name) => MusicVisualizer.countOf(MusicVisualizer.labels.indexOf(name));
+      return {
+        label: toggle.getAttribute('aria-label'),
+        runs,
+        counts: [
+          'バー形式',
+          '棒形式',
+          'ミラーバー',
+          '円形バー',
+          '円形棒',
+          '塗り潰し折れ線',
+          '円形折れ線',
+        ]
+          .map(countOf)
+          .join(),
+      };
+    });
+    // 本数は countOf で見る。絵では、音の無い高音の柱は描かれないので、24本以下で、空きで区切られている事だけを見る
+    if (
+      !pillarCount.label.includes('棒形式') ||
+      pillarCount.counts !== '24,24,24,24,24,35,35' ||
+      pillarCount.runs < 12 ||
+      pillarCount.runs > 24
+    )
+      problems.push('柱の本数(24本): ' + JSON.stringify(pillarCount));
     await p3.evaluate(() => audio.pause());
     await p3.waitForTimeout(200);
     const chosen = await choose3d();

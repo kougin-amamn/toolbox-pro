@@ -11,6 +11,9 @@ const stops=[[0,'#0000ff'],[.25,'#00ffff'],[.5,'#00ff00'],[.75,'#ffff00'],[1,'#f
 const heatColor=t=>{t=Math.max(0,Math.min(1,t));return 'hsl('+(240-240*t)+' 100% 50%)'};
 const color=(v,p)=>p===0?heatColor(v):paletteColors[Math.max(1,Math.min(7,p))];
 function gradient(ctx,x0,y0,x1,y1){const g=ctx.createLinearGradient(x0,y0,x1,y1);for(const [p,c] of stops)g.addColorStop(p,c);return g}
+// 柱の形は24本(2026-11-24、R-24。それまでは35本)。線・塗り潰しは、なめらかに見えるよう35点のまま
+const PILLARS=new Set(['segments','bars','mirror','ringSegments','ring']);
+function countOf(kind,scale=.55){return PILLARS.has(kind)?24:Math.max(12,Math.round(64*scale))}
 function render(canvas,analyser,mode,density=1,palette=0){
  const rect=canvas.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
  const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
@@ -26,7 +29,7 @@ function render(canvas,analyser,mode,density=1,palette=0){
   ctx.stroke();return;
  }
  const data=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(data);
- const count=Math.max(12,Math.round(64*scale));
+ const count=countOf(kind,scale);
  const values=Array.from({length:count},(_,i)=>data[Math.min(data.length-1,Math.floor(Math.pow(i/count,1.7)*data.length*.8))]/255);
  if(circular){
   const cx=w/2,cy=h/2,base=Math.min(w,h)*.23,extent=Math.min(w,h)*.22;
@@ -135,5 +138,5 @@ function drawMirror(ctx,values,w,h,dpr,palette,shape){
  // 線
  ctx.fillStyle='rgba(128,128,128,.35)';ctx.fillRect(0,Math.round(line),w,Math.max(1,dpr));
 }
-root.MusicVisualizer=Object.freeze({labels,paletteNames,paletteColors,render});
+root.MusicVisualizer=Object.freeze({labels,paletteNames,paletteColors,render,countOf:mode=>countOf(kinds[mode]||'bars')});
 })(window);
