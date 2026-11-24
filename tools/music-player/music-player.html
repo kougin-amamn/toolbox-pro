@@ -1,20 +1,342 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111111"><title>Music Player | Toolbox Pro</title>
-<link rel="stylesheet" href="./music-player.css?v=20261124-5"></head><body><div class="ambient-art" id="ambientArt" aria-hidden="true"></div><div class="app">
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#111111" />
+    <title>Music Player | Toolbox Pro</title>
+    <link rel="stylesheet" href="./music-player.css?v=20261124-5" />
+  </head>
+  <body>
+    <div class="ambient-art" id="ambientArt" aria-hidden="true"></div>
+    <div class="app">
+      <nav class="tabs" aria-label="画面切替">
+        <button data-view="now" aria-selected="false">再生中</button
+        ><button data-view="library" aria-selected="true">ローカル</button
+        ><button data-view="online" aria-selected="false">オンライン</button
+        ><button data-view="albums" aria-selected="false">アルバム</button
+        ><button data-view="playlists" aria-selected="false">プレイリスト</button
+        ><button data-view="queue" aria-selected="false">
+          再生キュー<span class="tab-count" id="queueBadge" hidden></span>
+        </button>
+      </nav>
+      <input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden />
+      <main>
+        <section id="library">
+          <div class="line">
+            <h2>ローカルの曲 <span class="muted small" id="count"></span></h2>
+            <div class="line library-add">
+              <button class="btn" id="saveAll">音源を保存</button
+              ><button class="btn" id="add">＋ 追加</button>
+            </div>
+          </div>
+          <div class="library-filters">
+            <input
+              id="search"
+              class="search"
+              placeholder="曲名・アーティスト・アルバムで検索"
+              aria-label="曲を検索"
+            /><select id="artistFilter" aria-label="アーティストで絞り込み">
+              <option value="">すべてのアーティスト</option></select
+            ><select id="genreFilter" aria-label="ジャンルで絞り込み">
+              <option value="">すべてのジャンル</option></select
+            ><select id="sortOrder" aria-label="並べ替え"></select>
+          </div>
+          <div class="search-summary muted small" id="searchCount"></div>
+          <div id="tracks" tabindex="0" aria-label="楽曲一覧"></div>
+          <p class="muted small library-footnote">
+            音源をブラウザに保存すると、次回から再選択せずに再生できます。端末の元ファイルは変更しません。
+          </p>
+        </section>
+        <section id="online" hidden>
+          <div class="line">
+            <h2>オンラインの曲 <span class="muted small" id="onlineCount"></span></h2>
+            <div class="line library-add">
+              <button class="btn" id="onlineSaveAll">音源を保存</button>
+            </div>
+          </div>
+          <form id="urlAddForm" class="url-add-form">
+            <label for="audioUrl">公開音源のURL（MP3・M4A・OGG・WAVなど）</label>
+            <div class="line">
+              <input
+                id="audioUrl"
+                type="url"
+                inputmode="url"
+                placeholder="https://example.com/music.mp3"
+                required
+              /><button class="btn primary" type="submit">登録</button>
+            </div>
+          </form>
+          <div id="onlineTracks" tabindex="0" aria-label="オンラインの楽曲一覧"></div>
+          <p class="muted small library-footnote">
+            配信元が許可していれば、音源をブラウザに保存してタグとジャケットも読めます。
+          </p>
+        </section>
 
-<nav class="tabs" aria-label="画面切替"><button data-view="now" aria-selected="false">再生中</button><button data-view="library" aria-selected="true">ローカル</button><button data-view="online" aria-selected="false">オンライン</button><button data-view="albums" aria-selected="false">アルバム</button><button data-view="playlists" aria-selected="false">プレイリスト</button><button data-view="queue" aria-selected="false">再生キュー<span class="tab-count" id="queueBadge" hidden></span></button></nav>
-<input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden>
-<main>
-<section id="library"><div class="line"><h2>ローカルの曲 <span class="muted small" id="count"></span></h2><div class="line library-add"><button class="btn" id="saveAll">音源を保存</button><button class="btn" id="add">＋ 追加</button></div></div><div class="library-filters"><input id="search" class="search" placeholder="曲名・アーティスト・アルバムで検索" aria-label="曲を検索"><select id="artistFilter" aria-label="アーティストで絞り込み"><option value="">すべてのアーティスト</option></select><select id="genreFilter" aria-label="ジャンルで絞り込み"><option value="">すべてのジャンル</option></select><select id="sortOrder" aria-label="並べ替え"></select></div><div class="search-summary muted small" id="searchCount"></div><div id="tracks" tabindex="0" aria-label="楽曲一覧"></div><p class="muted small library-footnote">音源をブラウザに保存すると、次回から再選択せずに再生できます。端末の元ファイルは変更しません。</p></section><section id="online" hidden><div class="line"><h2>オンラインの曲 <span class="muted small" id="onlineCount"></span></h2><div class="line library-add"><button class="btn" id="onlineSaveAll">音源を保存</button></div></div><form id="urlAddForm" class="url-add-form"><label for="audioUrl">公開音源のURL（MP3・M4A・OGG・WAVなど）</label><div class="line"><input id="audioUrl" type="url" inputmode="url" placeholder="https://example.com/music.mp3" required><button class="btn primary" type="submit">登録</button></div></form><div id="onlineTracks" tabindex="0" aria-label="オンラインの楽曲一覧"></div><p class="muted small library-footnote">配信元が許可していれば、音源をブラウザに保存してタグとジャケットも読めます。</p></section>
+        <section id="albums" hidden>
+          <h2>アルバム</h2>
+          <div id="albumList"></div>
+        </section>
+        <section id="playlists" hidden>
+          <h2>プレイリスト</h2>
+          <div class="playlist-actions">
+            <input
+              id="playlistName"
+              class="search"
+              placeholder="プレイリスト名"
+              maxlength="80"
+              aria-label="プレイリスト名"
+            /><button class="btn" id="createPlaylist">全曲で作成</button>
+          </div>
+          <div id="playlistList"></div>
+          <button class="btn" id="allToQueue">すべての曲をキューに追加</button>
+        </section>
+        <section id="now" hidden>
+          <div class="visualizer" id="visualizer" hidden>
+            <canvas id="visualizerCanvas" aria-label="音声ビジュアライザー"></canvas>
+            <div id="waterfall" class="waterfall" hidden>
+              <p class="waterfall-status" role="status" hidden></p>
+            </div>
+            <div id="waveGrid" class="waterfall" hidden>
+              <p class="waterfall-status" role="status" hidden></p>
+            </div>
+          </div>
+          <div class="art-toolbar">
+            <button
+              class="btn ghost art-switch camera-switch"
+              id="waterfallCamera"
+              type="button"
+              aria-label="視点：斜め。タップで次の視点へ"
+              title="視点：斜め"
+              hidden
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="./music-player-icons.svg#viewIcon" />
+              </svg></button
+            ><button
+              class="btn ghost palette-switch"
+              id="visualizerPalette"
+              type="button"
+              aria-label="配色：ヒート。タップで次の色へ"
+              title="配色切替"
+              hidden
+            >
+              <span class="palette-dot" aria-hidden="true"></span></button
+            ><button
+              class="btn ghost art-switch"
+              id="visualizerToggle"
+              type="button"
+              aria-label="ビジュアライザーに切り替え"
+              aria-pressed="false"
+              title="ビジュアライザーに切り替え"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="./music-player-icons.svg#visualizerModeIcon" />
+              </svg></button
+            ><button
+              class="btn square ghost theme-floating"
+              id="themeToggle"
+              type="button"
+              aria-label="ライトテーマに切り替え"
+              aria-pressed="false"
+              title="テーマ切替"
+            >
+              <svg class="icon"><use href="./music-player-icons.svg#sunIcon" /></svg>
+            </button>
+          </div>
+          <div class="art large" id="nowArt" aria-hidden="true">
+            <svg class="icon" style="width: 90px; height: 90px">
+              <use href="./music-player-icons.svg#disc" />
+            </svg>
+          </div>
+          <h2 id="nowTitle">再生する曲を選択</h2>
+          <p class="muted" id="nowArtist">ローカルファイルを追加してください</p>
+          <section
+            id="trackInfo"
+            class="track-info-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="trackInfoHeading"
+            hidden
+          >
+            <div class="track-info-dialog">
+              <div class="track-info-header"><h3 id="trackInfoHeading">ⓘ　楽曲情報</h3></div>
+              <div class="track-info-scroll">
+                <form id="tagForm">
+                  <div id="trackInfoFields" class="track-info"></div>
+                  <p id="tagEditNote" class="muted small" hidden>
+                    変更内容はブラウザ内に保存され、元ファイルのID3タグは変更しません。
+                  </p>
+                </form>
+              </div>
+              <div class="track-info-footer">
+                <button class="btn ghost" id="editTags" type="button">タグを編集する</button
+                ><button class="btn ghost" id="tagCancel" type="button" hidden>キャンセル</button
+                ><button class="btn ghost" id="tagSave" type="button" hidden>保存</button
+                ><button class="btn ghost" id="infoDone" type="button">完了</button>
+              </div>
+            </div>
+          </section>
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置" />
+          <div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+          <div class="controls">
+            <button
+              class="btn square ghost"
+              id="playMode"
+              type="button"
+              aria-label="再生モード：通常再生"
+              title="再生モードを切り替え"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="./music-player-icons.svg#normalModeIcon" />
+              </svg></button
+            ><button class="btn" id="prev" aria-label="前の曲">
+              <svg class="icon"><use href="./music-player-icons.svg#prevIcon" /></svg></button
+            ><button class="btn primary" id="play" aria-label="再生">
+              <svg class="icon"><use href="./music-player-icons.svg#playIcon" /></svg></button
+            ><button class="btn" id="next" aria-label="次の曲">
+              <svg class="icon"><use href="./music-player-icons.svg#nextIcon" /></svg></button
+            ><button
+              class="btn square ghost"
+              id="eqToggle"
+              type="button"
+              aria-label="イコライザを開く"
+              aria-expanded="false"
+              aria-controls="equalizer"
+              title="Equalizer"
+            >
+              <svg class="icon"><use href="./music-player-icons.svg#eqIcon" /></svg></button
+            ><button
+              class="btn square ghost"
+              id="volumeToggle"
+              type="button"
+              aria-label="音量を調整"
+              aria-expanded="false"
+              aria-controls="volumePopover"
+              title="音量"
+            >
+              <svg class="icon"><use href="./music-player-icons.svg#volumeIcon" /></svg></button
+            ><button
+              class="btn square ghost info-icon"
+              id="trackDetails"
+              type="button"
+              aria-label="楽曲情報を表示"
+              aria-expanded="false"
+              aria-controls="trackInfo"
+              title="楽曲情報"
+            >
+              <svg class="icon" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5M12 8h.01" />
+              </svg>
+            </button>
+          </div>
+          <div id="volumePopover" class="volume-popover" hidden>
+            <div class="line">
+              <label for="volume">音量</label
+              ><span class="volume-status"
+                ><output id="volumeValue" for="volume">100%</output
+                ><button
+                  class="btn square ghost"
+                  id="muteToggle"
+                  type="button"
+                  aria-pressed="false"
+                  aria-label="ミュート"
+                  title="ミュート"
+                >
+                  <svg class="icon" aria-hidden="true">
+                    <use href="./music-player-icons.svg#volumeIcon" />
+                  </svg></button
+              ></span>
+            </div>
+            <input id="volume" type="range" min="0" max="1" step=".01" value="1" />
+          </div>
+          <div
+            id="equalizer"
+            class="eq-overlay"
+            role="dialog"
+            aria-modal="false"
+            aria-label="イコライザ"
+            hidden
+          >
+            <div class="eq-popup">
+              <div class="line">
+                <h2 class="eq-heading">イコライザ</h2>
+                <button
+                  class="toggle-switch"
+                  id="eqEnabled"
+                  type="button"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="イコライザを有効にする"
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+              <div class="eq-preset-picker">
+                <label for="eqPresets">音質プリセット</label
+                ><select id="eqPresets" aria-label="イコライザの音質プリセット"></select>
+              </div>
+              <div class="eq-fader-area">
+                <div class="eq-scale" aria-hidden="true"></div>
+                <div id="eqBands" class="eq-bands"></div>
+              </div>
+              <button class="btn ghost" id="eqReset">フラットに戻す</button>
+            </div>
+          </div>
+        </section>
+        <section id="queue" hidden>
+          <h2>再生キュー</h2>
+          <div class="subtabs">
+            <button class="btn active" data-qtab="upcoming">次の曲</button
+            ><button class="btn" data-qtab="history">再生履歴</button>
+          </div>
+          <div class="panel">
+            <div class="small muted">NOW PLAYING</div>
+            <strong id="queueCurrent">再生していません</strong>
+          </div>
+          <div class="line">
+            <strong id="queueHeading">次に再生</strong
+            ><button class="btn ghost" id="clear">すべて削除</button>
+          </div>
+          <div id="queueList"></div>
+        </section>
+      </main>
+      <div id="notice" role="status" aria-live="polite" hidden></div>
+    </div>
+    <div class="mini">
+      <progress id="miniProgress" max="1000" value="0"></progress>
+      <div class="art" id="miniArt" style="width: 38px; height: 38px" aria-hidden="true">
+        <svg class="icon"><use href="./music-player-icons.svg#disc" /></svg>
+      </div>
+      <div class="meta" id="miniOpen" role="button" tabindex="0" aria-label="再生中の画面を開く">
+        <strong id="miniTitle">音楽を追加してください</strong
+        ><small class="muted" id="miniArtist">Music Player</small>
+      </div>
+      <button class="btn square ghost" id="miniPlay" aria-label="再生">
+        <svg class="icon"><use href="./music-player-icons.svg#playIcon" /></svg>
+      </button>
+    </div>
 
-
-<section id="albums" hidden><h2>アルバム</h2><div id="albumList"></div></section>
-<section id="playlists" hidden><h2>プレイリスト</h2><div class="playlist-actions"><input id="playlistName" class="search" placeholder="プレイリスト名" maxlength="80" aria-label="プレイリスト名"><button class="btn" id="createPlaylist">全曲で作成</button></div><div id="playlistList"></div><button class="btn" id="allToQueue">すべての曲をキューに追加</button></section>
-<section id="now" hidden><div class="visualizer" id="visualizer" hidden><canvas id="visualizerCanvas" aria-label="音声ビジュアライザー"></canvas><div id="waterfall" class="waterfall" hidden><p class="waterfall-status" role="status" hidden></p></div><div id="waveGrid" class="waterfall" hidden><p class="waterfall-status" role="status" hidden></p></div></div><div class="art-toolbar"><button class="btn ghost art-switch camera-switch" id="waterfallCamera" type="button" aria-label="視点：斜め。タップで次の視点へ" title="視点：斜め" hidden><svg class="icon" aria-hidden="true"><use href="./music-player-icons.svg#viewIcon"/></svg></button><button class="btn ghost palette-switch" id="visualizerPalette" type="button" aria-label="配色：ヒート。タップで次の色へ" title="配色切替" hidden><span class="palette-dot" aria-hidden="true"></span></button><button class="btn ghost art-switch" id="visualizerToggle" type="button" aria-label="ビジュアライザーに切り替え" aria-pressed="false" title="ビジュアライザーに切り替え"><svg class="icon" aria-hidden="true"><use href="./music-player-icons.svg#visualizerModeIcon"/></svg></button><button class="btn square ghost theme-floating" id="themeToggle" type="button" aria-label="ライトテーマに切り替え" aria-pressed="false" title="テーマ切替"><svg class="icon"><use href="./music-player-icons.svg#sunIcon"/></svg></button></div><div class="art large" id="nowArt" aria-hidden="true"><svg class="icon" style="width:90px;height:90px"><use href="./music-player-icons.svg#disc"/></svg></div><h2 id="nowTitle">再生する曲を選択</h2><p class="muted" id="nowArtist">ローカルファイルを追加してください</p><section id="trackInfo" class="track-info-panel" role="dialog" aria-modal="true" aria-labelledby="trackInfoHeading" hidden><div class="track-info-dialog"><div class="track-info-header"><h3 id="trackInfoHeading">ⓘ　楽曲情報</h3></div><div class="track-info-scroll"><form id="tagForm"><div id="trackInfoFields" class="track-info"></div><p id="tagEditNote" class="muted small" hidden>変更内容はブラウザ内に保存され、元ファイルのID3タグは変更しません。</p></form></div><div class="track-info-footer"><button class="btn ghost" id="editTags" type="button">タグを編集する</button><button class="btn ghost" id="tagCancel" type="button" hidden>キャンセル</button><button class="btn ghost" id="tagSave" type="button" hidden>保存</button><button class="btn ghost" id="infoDone" type="button">完了</button></div></div></section><input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置"><div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div><div class="controls"><button class="btn square ghost" id="playMode" type="button" aria-label="再生モード：通常再生" title="再生モードを切り替え"><svg class="icon" aria-hidden="true"><use href="./music-player-icons.svg#normalModeIcon"/></svg></button><button class="btn" id="prev" aria-label="前の曲"><svg class="icon"><use href="./music-player-icons.svg#prevIcon"/></svg></button><button class="btn primary" id="play" aria-label="再生"><svg class="icon"><use href="./music-player-icons.svg#playIcon"/></svg></button><button class="btn" id="next" aria-label="次の曲"><svg class="icon"><use href="./music-player-icons.svg#nextIcon"/></svg></button><button class="btn square ghost" id="eqToggle" type="button" aria-label="イコライザを開く" aria-expanded="false" aria-controls="equalizer" title="Equalizer"><svg class="icon"><use href="./music-player-icons.svg#eqIcon"/></svg></button><button class="btn square ghost" id="volumeToggle" type="button" aria-label="音量を調整" aria-expanded="false" aria-controls="volumePopover" title="音量"><svg class="icon"><use href="./music-player-icons.svg#volumeIcon"/></svg></button><button class="btn square ghost info-icon" id="trackDetails" type="button" aria-label="楽曲情報を表示" aria-expanded="false" aria-controls="trackInfo" title="楽曲情報"><svg class="icon" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></div><div id="volumePopover" class="volume-popover" hidden><div class="line"><label for="volume">音量</label><span class="volume-status"><output id="volumeValue" for="volume">100%</output><button class="btn square ghost" id="muteToggle" type="button" aria-pressed="false" aria-label="ミュート" title="ミュート"><svg class="icon" aria-hidden="true"><use href="./music-player-icons.svg#volumeIcon"/></svg></button></span></div><input id="volume" type="range" min="0" max="1" step=".01" value="1"></div><div id="equalizer" class="eq-overlay" role="dialog" aria-modal="false" aria-label="イコライザ" hidden><div class="eq-popup"><div class="line"><h2 class="eq-heading">イコライザ</h2><button class="toggle-switch" id="eqEnabled" type="button" role="switch" aria-checked="false" aria-label="イコライザを有効にする"><span class="toggle-knob"></span></button></div><div class="eq-preset-picker"><label for="eqPresets">音質プリセット</label><select id="eqPresets" aria-label="イコライザの音質プリセット"></select></div><div class="eq-fader-area"><div class="eq-scale" aria-hidden="true"></div><div id="eqBands" class="eq-bands"></div></div><button class="btn ghost" id="eqReset">フラットに戻す</button></div></div></section>
-<section id="queue" hidden><h2>再生キュー</h2><div class="subtabs"><button class="btn active" data-qtab="upcoming">次の曲</button><button class="btn" data-qtab="history">再生履歴</button></div><div class="panel"><div class="small muted">NOW PLAYING</div><strong id="queueCurrent">再生していません</strong></div><div class="line"><strong id="queueHeading">次に再生</strong><button class="btn ghost" id="clear">すべて削除</button></div><div id="queueList"></div></section>
-</main><div id="notice" role="status" aria-live="polite" hidden></div></div>
-<div class="mini"><progress id="miniProgress" max="1000" value="0"></progress><div class="art" id="miniArt" style="width:38px;height:38px" aria-hidden="true"><svg class="icon"><use href="./music-player-icons.svg#disc"/></svg></div><div class="meta" id="miniOpen" role="button" tabindex="0" aria-label="再生中の画面を開く"><strong id="miniTitle">音楽を追加してください</strong><small class="muted" id="miniArtist">Music Player</small></div><button class="btn square ghost" id="miniPlay" aria-label="再生"><svg class="icon"><use href="./music-player-icons.svg#playIcon"/></svg></button></div>
-
-<script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script><script src="./music-player-storage.js?v=20261122-9"></script><script src="./music-player-artwork.js?v=20261122-3"></script><script src="./music-player-audio-analysis.js?v=20261122-6"></script>
-<script src="./music-player-audio-visualizer.js?v=20261124-6"></script><script src="./music-player-waterfall.js?v=20261123-2"></script><script src="./music-player-wave-grid.js?v=20261124-3"></script><script src="./music-player-sort.js?v=20261124-1"></script><script src="./music-player-core.js?v=20261124-3"></script><script src="./music-player-ui.js?v=20261124-5"></script><script src="./music-player-playback.js?v=20261124-5"></script><script src="./music-player-media-session.js?v=20261122-4"></script>
-</body></html>
+    <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+    <script src="./music-player-storage.js?v=20261122-9"></script>
+    <script src="./music-player-artwork.js?v=20261122-3"></script>
+    <script src="./music-player-audio-analysis.js?v=20261122-6"></script>
+    <script src="./music-player-audio-visualizer.js?v=20261124-6"></script>
+    <script src="./music-player-waterfall.js?v=20261123-2"></script>
+    <script src="./music-player-wave-grid.js?v=20261124-3"></script>
+    <script src="./music-player-sort.js?v=20261124-1"></script>
+    <script src="./music-player-core.js?v=20261124-3"></script>
+    <script src="./music-player-ui.js?v=20261124-5"></script>
+    <script src="./music-player-playback.js?v=20261124-5"></script>
+    <script src="./music-player-media-session.js?v=20261122-4"></script>
+  </body>
+</html>

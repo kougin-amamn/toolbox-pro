@@ -24,16 +24,16 @@ test('HTML references every local script in a valid order', () => {
 test('URL registration does not trigger an automatic download', () => {
   const src = read('music-player-playback.js');
   const registration = src.match(
-    /\$\('urlAddForm'\)\.onsubmit=[\s\S]*?(?=\nfunction setTagEdit)/,
+    /\$\('urlAddForm'\)\.onsubmit = [\s\S]*?(?=\nfunction setTagEdit)/,
   )?.[0];
   assert.ok(registration);
   assert.doesNotMatch(registration, /enrichRemote\(|saveRemoteAudio\(/);
 });
 test('URL save is explicit and remains CORS-limited', () => {
   const src = read('music-player-playback.js');
-  assert.match(src, /if\(a==='save'\)/);
+  assert.match(src, /if \(a === 'save'\)/);
   assert.match(src, /await saveRemoteAudio\(t\)/);
-  assert.match(src, /fetch\(t\.url,\{mode:'cors'\}\)/);
+  assert.match(src, /fetch\(t\.url, \{ mode: 'cors' \}\)/);
 });
 test('Media Session registers playback controls', () => {
   const handlers = {};

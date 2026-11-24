@@ -767,7 +767,7 @@ function makeRichWav(seconds = 6) {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const out = {};
       out.tabs = [...document.querySelectorAll('.tabs [data-view]')].map((b) =>
-        b.textContent.replace(/\d+$/, ''),
+        b.textContent.trim().replace(/\d+$/, ''),
       );
       out.addUrlButton = !!document.getElementById('addUrl');
       view('online');

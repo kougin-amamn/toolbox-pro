@@ -8,10 +8,11 @@ const source = fs.readFileSync(
   path.join(__dirname, '../tools/music-player/music-player-playback.js'),
   'utf8',
 );
-const start = source.indexOf('MusicStore.list().then(async saved=>');
-const end = source.indexOf(';render();', start);
+// 整形した形(docs/format.md)で探す: 起動時の復元は MusicStore.list() から、次の行頭の render(); の前まで
+const start = source.indexOf('MusicStore.list()');
+const end = source.indexOf('\nrender();', start);
 assert.ok(start >= 0 && end > start, 'restore startup code must be found');
-const restore = source.slice(start, end + 1);
+const restore = source.slice(start, end);
 async function run(saved, blobs = {}, errors = []) {
   const tracks = [],
     savedAudioIds = new Set(),
