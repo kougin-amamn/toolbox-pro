@@ -454,7 +454,7 @@ function makeRichWav(seconds = 6) {
     // 中が空の折れ線形式・ミラー折れ線は無くした(2026-11-24)
     if (visualLabels.some((l) => ['折れ線形式', 'ミラー折れ線'].includes(l)))
       problems.push('中が空の折れ線が残っている: ' + visualLabels.join());
-    // R-18 塗り潰し: ミラーバーの次に、塗り潰し折れ線・ミラー塗り潰し。線の下を約35%で塗る
+    // R-18 塗り潰し: ミラーバーの次に、塗り潰し折れ線・ミラー塗り潰し。線の下を約60%で塗り、頂上の線は描かない(2026-11-25)
     const fills = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
       const canvas = document.getElementById('visualizerCanvas');
@@ -465,18 +465,21 @@ function makeRichWav(seconds = 6) {
         await new Promise((r) => setTimeout(r, 500));
         const { width, height } = canvas;
         const data = ctx.getImageData(0, 0, width, height).data;
-        let soft = 0,
+        let solid = 0,
+          soft = 0,
           belowLine = 0;
         const line = Math.round(height * 0.6);
         for (let y = 0; y < height; y++)
           for (let x = 0; x < width; x++) {
             const a = data[(y * width + x) * 4 + 3];
-            if (a >= 70 && a <= 110) soft++;
+            if (a >= 135 && a <= 170) soft++;
+            if (a > 200) solid++;
             if (y > line + 3 && a > 0) belowLine++;
           }
         result[name] = {
           label: toggle.getAttribute('aria-label').replace(/^表示：|。タップで次へ$/g, ''),
           softShare: +(soft / (width * height)).toFixed(3),
+          solid,
           belowShare: +(belowLine / (width * height)).toFixed(3),
         };
       }
@@ -485,7 +488,9 @@ function makeRichWav(seconds = 6) {
     for (const [name, r] of Object.entries(fills)) {
       if (r.label !== name) problems.push('塗り潰しの並び: ' + name + ' → ' + r.label);
       else if (r.softShare < 0.05)
-        problems.push(name + ': 約35%で塗った所が少ない ' + JSON.stringify(r));
+        problems.push(name + ': 約60%で塗った所が少ない ' + JSON.stringify(r));
+      else if (r.solid > 0)
+        problems.push(name + ': 頂上の線(不透明)が残っている ' + JSON.stringify(r));
     }
     if (fills['ミラー塗り潰し'] && fills['ミラー塗り潰し'].belowShare < 0.05)
       problems.push(

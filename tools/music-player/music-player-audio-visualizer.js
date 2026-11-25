@@ -60,8 +60,8 @@
   ];
   // 周波数の本数。柱も線も円も同じ(2026-11-24、R-24。それまでは柱35本)
   const COUNT = 24;
-  const LINE_WIDTH = 2.5; // 線の太さ(CSS の px)
-  const FILL_ALPHA = 0.35; // 塗り潰しの濃さ(R-18)
+  const LINE_WIDTH = 2.5; // 線の太さ(CSS の px)。波形と円形折れ線で使う
+  const FILL_ALPHA = 0.6; // 塗り潰しの濃さ(R-18)。2026-11-25 に頂上の線をやめ、35% → 60%
 
   /* ---- 色の部品 ---- */
 
@@ -224,7 +224,7 @@
 
   /* 線(y0)から、柱(shape 'bars')か塗り潰し('area')を、dir(-1 は上、1 は下)の向きに v × extent の長さで描く。
      ヒートの色は呼ぶ側が fillStyle・strokeStyle に入れる。1色の配色は、柱は値ごと、塗り潰しは真ん中の色。
-     塗り潰しは、折れ線と線(y0)の間を薄く塗り、その上に折れ線を重ねる(2026-11-23、R-18) */
+     塗り潰しは、折れ線と線(y0)の間を塗るだけ。頂上の線は重ねない(頂点が太く見えるため。2026-11-25、R-18) */
   function drawShape({ ctx, w, dpr, palette }, values, y0, dir, extent, shape) {
     if (shape === 'bars') {
       values.forEach((v, i) => {
@@ -237,7 +237,7 @@
       return;
     }
     const bw = w / COUNT;
-    if (palette !== 0) ctx.fillStyle = ctx.strokeStyle = colorOf(0.5, palette);
+    if (palette !== 0) ctx.fillStyle = colorOf(0.5, palette);
     const trace = () =>
       values.forEach((v, i) => {
         const x = (i + 0.5) * bw,
@@ -253,12 +253,6 @@
     ctx.globalAlpha *= FILL_ALPHA;
     ctx.fill();
     ctx.restore();
-    ctx.beginPath();
-    trace();
-    ctx.lineWidth = LINE_WIDTH * dpr;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.stroke();
   }
 
   /* ミラーバー・ミラー塗り潰し(2026-11-22〜23、R-15・R-18)。線(上から6割)から上へ描き、
