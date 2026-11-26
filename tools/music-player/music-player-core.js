@@ -177,6 +177,7 @@ const THREE_D = [
   { module: MusicWaterfall, host: 'waterfall' },
   { module: MusicBars3D, host: 'bars3d' },
   { module: MusicWaveGrid, host: 'waveGrid' },
+  { module: MusicWaveSurface, host: 'waveSurface' },
 ];
 const FIRST_3D = MusicVisualizer.labels.length,
   visualLabels = [...MusicVisualizer.labels, ...THREE_D.map((d) => d.module.label)];
@@ -185,7 +186,7 @@ const shown3d = () =>
 const showingWaterfall = () => !!shown3d();
 function syncPaletteButton() {
   const b = $('visualizerPalette');
-  b.hidden = $('visualizer').hidden || showingWaterfall();
+  b.hidden = $('visualizer').hidden || (showingWaterfall() && !shown3d()?.supportsPalette);
   const name = MusicVisualizer.paletteNames[visualPalette];
   b.setAttribute('aria-label', '配色：' + name + '。タップで次の色へ');
   b.title = '配色：' + name;
@@ -199,6 +200,7 @@ $('visualizerPalette').onclick = () => {
   try {
     localStorage.setItem('music-player-visual-palette', String(visualPalette));
   } catch (e) {}
+  shown3d()?.setPalette?.(visualPalette);
   syncPaletteButton();
 };
 function drawVisualizer() {
@@ -226,6 +228,7 @@ function syncVisualizer() {
   } else {
     if (visualFrame) cancelAnimationFrame(visualFrame);
     visualFrame = 0;
+    if (audio.paused) shown3d()?.decay?.();
   }
 }
 // Cycle through artwork and the available visualizer modes using the top-right icon.
@@ -258,6 +261,7 @@ $('visualizerToggle').onclick = () => {
   $('waterfallCamera').hidden = !chosen3d;
   for (const d of THREE_D) if (d !== chosen3d) d.module.hide();
   if (chosen3d) {
+    chosen3d.module.setPalette?.(visualPalette);
     setCameraLabel(chosen3d.module.cameraName);
     chosen3d.module.show($(chosen3d.host)).then(() => syncVisualizer());
   }
