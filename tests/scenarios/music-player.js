@@ -655,7 +655,7 @@ function makeRichWav(seconds = 6) {
       !bars3d.nextCamera.startsWith('視点：正面')
     )
       problems.push('3D バー: ' + JSON.stringify(bars3d));
-    // R-22 3D グリッド: 3D バーの次。発光の部品を読み、再生中は行が増えた時だけ描く。視点は斜めから。次はアルバムアート
+    // R-22 3D グリッド: 3D バーの次。発光の部品を読み、再生中は行が増えた時だけ描く。視点は斜めから。次は 3D 波動水面
     const grid = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
       toggle.click();
@@ -714,10 +714,19 @@ function makeRichWav(seconds = 6) {
       };
       document.getElementById('waterfallCamera').click();
       const camera = document.getElementById('waterfallCamera').getAttribute('aria-label');
+      // 3D グリッドの次は 3D 波動水面(2026-11-26〜)、その次でアルバムアートに戻る
+      toggle.click();
+      const surface = {
+        label: toggle.getAttribute('aria-label'),
+        shown: !document.getElementById('waveSurface').hidden,
+        grid: !document.getElementById('waveGrid').hidden,
+      };
       toggle.click();
       const back = {
         visualizer: document.getElementById('visualizer').hidden,
         grid: document.getElementById('waveGrid').hidden,
+        surface: document.getElementById('waveSurface').hidden,
+        surfaceBefore: surface,
       };
       return { label, shown, playing, idle, background, dragged, camera, back };
     });
@@ -755,8 +764,17 @@ function makeRichWav(seconds = 6) {
     if (!grid.dragged.orbit || grid.dragged.drew !== 1 || grid.dragged.touch !== 'none')
       problems.push('3D グリッドのドラッグ: ' + JSON.stringify(grid.dragged));
     if (!grid.camera.startsWith('視点：正面')) problems.push('3D グリッドの視点: ' + grid.camera);
-    if (!grid.back.visualizer || !grid.back.grid)
-      problems.push('3D グリッドの次はアルバムアートに戻る: ' + JSON.stringify(grid.back));
+    if (
+      !grid.back.surfaceBefore.label.includes('3D 波動水面') ||
+      !grid.back.surfaceBefore.shown ||
+      grid.back.surfaceBefore.grid ||
+      !grid.back.visualizer ||
+      !grid.back.grid ||
+      !grid.back.surface
+    )
+      problems.push(
+        '3D グリッドの次は 3D 波動水面、その次はアルバムアート: ' + JSON.stringify(grid.back),
+      );
     problems.push(...splitErrors(third.logs).real);
 
     // シェーダーを組み立てられない端末では、柱1本ずつの色に切り替えて描き続ける。?debug で状態を出す
