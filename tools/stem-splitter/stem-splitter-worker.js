@@ -30,91 +30,98 @@ async function loadEngine(mode) {
   try {
     ort = await import(ENGINE_BASE + file);
   } catch (e) {
-    throw new Error('実行エンジンを読み込めません(通信を確かめてください)');
+    throw new Error('実行エンジンを読み込めません（cdn.jsdelivr.net への接続を確認してください）');
   }
   return { ort, gpu };
 }
 
 /* モデルのバイト列。保存済みなら通信しない。取得した時は読みながら保存する */
-async function loadModelBytes() {
+const MODEL_SIZE = 180534758;
+const MODEL_SHA256 = 'e5e425c17683f163a472462eb5f5a4ffcd11c31858d57fbd0833b012d8b88077';
+
+async function downloadModel(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const buffer = new Uint8Array(MODEL_SIZE);
+  const reader = response.body.getReader();
+  let loaded = 0, lastSent = 0;
+  send({ type: 'download', loaded, total: MODEL_SIZE });
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (loaded + value.length > MODEL_SIZE) throw new Error('モデルのサイズが違います');
+      buffer.set(value, loaded);
+      loaded += value.length;
+      if (performance.now() - lastSent >= DOWNLOAD_INTERVAL_MS) {
+        send({ type: 'download', loaded, total: MODEL_SIZE });
+        lastSent = performance.now();
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  if (loaded !== MODEL_SIZE) throw new Error('ダウンロードが途中で終了しました');
+  send({ type: 'download', loaded, total: MODEL_SIZE });
+  return buffer.buffer;
+}
+
+async function verifyModel(bytes) {
+  if (bytes.byteLength !== MODEL_SIZE) throw new Error('モデルのサイズが違います');
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+  if (hex !== MODEL_SHA256) throw new Error('モデルの内容が一致しません');
+}
+
+async function loadModelBytes(modelFile) {
   const startedAt = performance.now();
   const cache = self.caches ? await caches.open(MODEL_CACHE).catch(() => null) : null;
-  const hit = cache && (await cache.match(MODEL_URL).catch(() => null));
+  const report = (source, bytes, saved) => send({
+    type: 'model', source, bytes: bytes.byteLength, ms: performance.now() - startedAt, saved
+  });
+  const hit = !modelFile && cache && await cache.match(MODEL_URL).catch(() => null);
   if (hit) {
-    send({ type: 'status', text: '保存済みのモデルを読み込み中…' });
-    const bytes = await hit.arrayBuffer();
-    send({
-      type: 'model',
-      source: 'cache',
-      bytes: bytes.byteLength,
-      ms: performance.now() - startedAt,
-    });
-    return bytes;
-  }
-  const response = await fetch(MODEL_URL);
-  if (!response.ok) throw new Error('モデルを取得できません(HTTP ' + response.status + ')');
-  const total = Number(response.headers.get('Content-Length')) || 0;
-  let body = response.body;
-  let saving = null;
-  if (cache) {
-    const [forCache, forRead] = body.tee();
-    body = forRead;
-    saving = cache
-      .put(
-        MODEL_URL,
-        new Response(forCache, { headers: { 'Content-Type': 'application/octet-stream' } }),
-      )
-      .then(() => true)
-      .catch(() => false);
-  }
-  const reader = body.getReader();
-  const chunks = [];
-  let loaded = 0;
-  let lastSent = 0;
-  send({ type: 'download', loaded: 0, total });
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    loaded += value.length;
-    const now = performance.now();
-    if (now - lastSent > DOWNLOAD_INTERVAL_MS) {
-      lastSent = now;
-      send({ type: 'download', loaded, total });
+    try {
+      const bytes = await hit.arrayBuffer();
+      await verifyModel(bytes);
+      report('cache', bytes, true);
+      return bytes;
+    } catch {
+      await cache.delete(MODEL_URL).catch(() => {});
     }
   }
-  send({ type: 'download', loaded, total: total || loaded });
-  const bytes = new Uint8Array(loaded);
-  let at = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, at);
-    at += chunk.length;
+  let bytes;
+  if (modelFile) {
+    if (modelFile.size !== MODEL_SIZE) throw new Error('選択したモデルのサイズが違います');
+    bytes = await modelFile.arrayBuffer();
+    await verifyModel(bytes);
+  } else {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const url = attempt ? MODEL_URL + '?download=true&retry=' + Date.now() : MODEL_URL;
+        bytes = await downloadModel(url);
+        await verifyModel(bytes);
+        break;
+      } catch (error) {
+        if (attempt) throw new Error('モデル取得（Hugging Face）: ' + error.message +
+          '。「モデルを手動で読み込む」からファイルを選択できます');
+        send({ type: 'status', text: 'モデルを再取得中…' });
+      }
+    }
   }
-  chunks.length = 0;
-  const saved = saving ? await saving : false;
-  if (!saved)
-    send({
-      type: 'warn',
-      text: 'モデルを端末に保存できませんでした(空き容量など)。次回も取得します',
-    });
-  send({
-    type: 'model',
-    source: 'network',
-    bytes: loaded,
-    ms: performance.now() - startedAt,
-    saved,
-  });
-  return bytes.buffer;
+  const saved = cache && await cache.put(MODEL_URL, new Response(bytes)).then(() => true, () => false);
+  report(modelFile ? 'file' : 'network', bytes, saved);
+  return bytes;
 }
 
 /* エンジンとモデルを並行して読み、分離の本体を作る。1つのワーカーで1度だけ */
 let ready = null;
-function prepare(mode) {
+function prepare(mode, modelFile) {
   if (ready) return ready;
   ready = (async () => {
     const [engine, bytes] = await Promise.all([
       timed('エンジン読込・演算選択', () => loadEngine(mode)),
-      timed('モデル読込', loadModelBytes),
+      timed('モデル読込', () => loadModelBytes(modelFile)),
     ]);
     /* 複数スレッドは、ページが cross-origin isolated(COOP/COEP の見出し)の時だけ使える */
     const threads =
@@ -128,7 +135,11 @@ function prepare(mode) {
       onProgress: (p) =>
         send({ type: 'progress', current: p.currentSegment, total: p.totalSegments }),
     });
-    await timed('モデル初期化', () => processor.loadModel(bytes));
+    try {
+      await timed('モデル初期化', () => processor.loadModel(bytes));
+    } catch (error) {
+      throw new Error('モデル初期化（ONNX Runtime・jsDelivr）: ' + error.message);
+    }
     send({
       type: 'engine',
       gpu: engine.gpu,
@@ -144,9 +155,9 @@ function prepare(mode) {
 }
 
 /* 受け取る物: {left, right, mode}。返す物: {type:'parts', parts:{vocals:{left,right}, …}} */
-self.onmessage = async ({ data: { left, right, mode } }) => {
+self.onmessage = async ({ data: { left, right, mode, modelFile } }) => {
   try {
-    const processor = await prepare(mode);
+    const processor = await prepare(mode, modelFile);
     send({ type: 'progress', current: 0, total: segmentCountOf(left.length) });
     const parts = await timed('分離全体', () => processor.separate(left, right));
     const buffers = Object.values(parts).flatMap((p) => [p.left.buffer, p.right.buffer]);
