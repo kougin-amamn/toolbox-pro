@@ -841,21 +841,21 @@ function makeRichWav(seconds = 6) {
       const out = {};
       document.querySelector('#tracks .song').click();
       view('now');
-      const toggle = document.getElementById('speedToggle');
-      out.start = [
-        toggle.textContent.trim(),
-        toggle.classList.contains('changed'),
-        audio.playbackRate,
-      ];
-      toggle.click();
-      out.opened = !document.getElementById('speedPopover').hidden;
+      // 速さは設定の欄(歯車)の中。1倍以外の時は歯車に印
+      const gear = document.getElementById('settingsToggle');
+      out.mainButtons = ['speedToggle', 'back10', 'forward10'].filter((id) =>
+        document.querySelector('#now .controls #' + id),
+      );
+      out.start = [gear.classList.contains('has-state'), audio.playbackRate];
+      gear.click();
+      out.opened = !document.getElementById('settings').hidden;
       out.options = [...document.querySelectorAll('#speedOptions button')]
         .map((b) => b.textContent)
         .join();
       document.querySelector('#speedOptions [data-rate="1.5"]').click();
       out.chosen = [
-        toggle.textContent.trim(),
-        toggle.classList.contains('changed'),
+        gear.classList.contains('has-state'),
+        gear.getAttribute('aria-label'),
         audio.playbackRate,
         audio.preservesPitch,
         document.querySelector('#speedOptions [data-rate="1.5"]').getAttribute('aria-checked'),
@@ -867,17 +867,18 @@ function makeRichWav(seconds = 6) {
       ];
       out.saved = localStorage.getItem('music-player-speed');
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      out.closed = document.getElementById('speedPopover').hidden;
+      out.closed = document.getElementById('settings').hidden;
       document.getElementById('next').click();
       await wait(400);
       out.nextTrack = [audio.playbackRate, audio.preservesPitch];
       return out;
     });
     if (
-      speed.start.join() !== '1×,false,1' ||
+      speed.mainButtons.length ||
+      speed.start.join() !== 'false,1' ||
       !speed.opened ||
       speed.options !== '0.5×,0.75×,1×,1.25×,1.5×,2×' ||
-      speed.chosen.join() !== '1.5×,true,1.5,true,true' ||
+      speed.chosen.join() !== 'true,設定を開く(1.5倍),1.5,true,true' ||
       speed.pitch.join() !== 'false,true' ||
       speed.saved !== '{"rate":1.5,"keepPitch":false}' ||
       !speed.closed ||
@@ -888,10 +889,10 @@ function makeRichWav(seconds = 6) {
     await speedPage.page.reload();
     await speedPage.page.waitForTimeout(500);
     const reloaded = await speedPage.page.evaluate(() => [
-      document.getElementById('speedToggle').textContent.trim(),
+      document.getElementById('settingsToggle').classList.contains('has-state'),
       audio.defaultPlaybackRate,
     ]);
-    if (reloaded[0] !== '1.5×' || reloaded[1] !== 1.5)
+    if (reloaded[0] !== true || reloaded[1] !== 1.5)
       problems.push('再生の速さ(開き直し): ' + JSON.stringify(reloaded));
     // 10秒戻る・進む(R-29)と A-B リピート(R-30)。6秒の曲で、速さは 1 倍に戻して見る
     await speedPage.page.setInputFiles('#files', [longFile]);
@@ -924,7 +925,7 @@ function makeRichWav(seconds = 6) {
       document.getElementById('abSetB').click();
       out.status = document.getElementById('abStatus').textContent;
       out.band = !document.getElementById('abBand').hidden;
-      out.button = document.getElementById('speedToggle').textContent.trim();
+      out.button = document.getElementById('settingsToggle').getAttribute('aria-label');
       audio.currentTime = 1.6;
       await audio.play();
       let max = 0,
@@ -953,7 +954,7 @@ function makeRichWav(seconds = 6) {
       !seekTools.tooClose.startsWith('A 0:01 → B を決めてください') ||
       seekTools.status !== 'A 0:01 → B 0:02' ||
       !seekTools.band ||
-      seekTools.button !== '1× A-B' ||
+      seekTools.button !== '設定を開く(A-B リピート)' ||
       !seekTools.looped ||
       seekTools.max > 2.2 ||
       seekTools.cleared.join() !== '未設定,true'
@@ -968,14 +969,9 @@ function makeRichWav(seconds = 6) {
         return test();
       };
       const out = {};
-      out.rowBefore = document.getElementById('reverseRow').hidden;
+      // 逆再生は設定の欄の切り替えを入れるとすぐ逆になる
       document.getElementById('settingsToggle').click();
       out.settingsOpen = !document.getElementById('settings').hidden;
-      document.getElementById('settingReverse').click();
-      out.saved = localStorage.getItem('music-player-settings');
-      document.getElementById('settingsDone').click();
-      out.settingsClosed = document.getElementById('settings').hidden;
-      out.rowAfter = document.getElementById('reverseRow').hidden;
       audio.pause();
       const duration = audio.duration;
       audio.currentTime = 2;
@@ -988,13 +984,14 @@ function makeRichWav(seconds = 6) {
       out.expected = Math.round((duration - 2) * 10) / 10;
       out.sameLength = Math.abs(audio.duration - duration) < 0.05;
       out.elapsed = document.getElementById('elapsed').textContent;
-      out.button = document.getElementById('speedToggle').textContent.trim();
+      out.button = document.getElementById('settingsToggle').getAttribute('aria-label');
+      out.checked = document.getElementById('reverseToggle').getAttribute('aria-checked');
       out.flipped = getComputedStyle(document.getElementById('seek')).transform;
       document.getElementById('reverseToggle').click();
       out.back = await until(() => !document.body.classList.contains('reverse-play'));
       await wait(300);
       out.positionAfter = Math.round(audio.currentTime * 10) / 10;
-      out.buttonAfter = document.getElementById('speedToggle').textContent.trim();
+      out.buttonAfter = document.getElementById('settingsToggle').getAttribute('aria-label');
       // 中身が逆に並ぶ: 0 から上がる坂(4410点)を逆にすると、先頭が高く、最後が 0 に近い
       const n = 4410,
         wav = new DataView(new ArrayBuffer(44 + n * 2));
@@ -1020,27 +1017,23 @@ function makeRichWav(seconds = 6) {
         reversedRamp.getInt16(44, true) > 19000,
         Math.abs(reversedRamp.getInt16(44 + (n - 1) * 2, true)) < 200,
       ];
-      document.getElementById('settingsToggle').click();
-      document.getElementById('settingReverse').click();
-      out.rowOff = document.getElementById('reverseRow').hidden;
+      document.getElementById('settingsDone').click();
+      out.settingsClosed = document.getElementById('settings').hidden;
       return out;
     });
     if (
-      !reverse.rowBefore ||
       !reverse.settingsOpen ||
-      reverse.saved !== '{"reverse":true}' ||
       !reverse.settingsClosed ||
-      reverse.rowAfter ||
       !reverse.reversed ||
+      reverse.checked !== 'true' ||
       Math.abs(reverse.position - reverse.expected) > 0.15 ||
       !reverse.sameLength ||
       reverse.elapsed !== '0:02' ||
-      reverse.button !== '逆 1×' ||
+      reverse.button !== '設定を開く(逆再生)' ||
       !reverse.flipped.startsWith('matrix(-1') ||
       !reverse.back ||
       Math.abs(reverse.positionAfter - 2) > 0.15 ||
-      reverse.buttonAfter !== '1×' ||
-      !reverse.rowOff ||
+      reverse.buttonAfter !== '設定を開く' ||
       reverse.ramp.join() !== 'true,true'
     )
       problems.push('設定と逆再生: ' + JSON.stringify(reverse));

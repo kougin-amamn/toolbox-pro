@@ -1,7 +1,8 @@
 'use strict';
 /* 10秒戻る・進むと、A-B リピート(2026-11-28、docs/design/music-player.md の R-29・R-30)。
-   - 10秒戻る・進む: 再生中の画面の2段目、速さのボタンの左右
-   - A-B リピート: 速さの欄の下で、A(始まり)と B(終わり)を今の位置に決める。B まで来たら A に戻る。
+   どちらも設定の欄(歯車)の中に置く。
+   - 10秒戻る・進む
+   - A-B リピート: A(始まり)と B(終わり)を今の位置に決める。B まで来たら A に戻る。
      曲を替えると解除する。決めた範囲は再生位置のバーの上に色の帯で出す */
 const SKIP_SECONDS = 10;
 const AB_MIN_GAP = 0.5; // A と B の間は 0.5 秒以上
@@ -38,7 +39,7 @@ function renderAb() {
     band.style.setProperty('--ab-width', Math.max(0.6, to - from) + '%');
     band.classList.toggle('only-a', abB === null);
   }
-  applySpeed(); // 速さのボタンに「A-B」を出す
+  refreshSettingsBadge(); // 歯車に印
 }
 function clearAb() {
   abA = abB = abTrack = null;

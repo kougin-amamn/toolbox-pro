@@ -2856,72 +2856,6 @@ body.view-online #online .library-footnote {
   width: 18px;
   height: 18px;
 }
-/* 再生の速さ(2026-11-28、R-28)。2段目の真ん中に「1×」を置き、1倍以外の時は色を付ける */
-body.view-now #now .controls > #speedToggle {
-  grid-column: 3 !important;
-  grid-row: 2 !important;
-  justify-self: center;
-  align-self: center;
-  width: auto !important;
-  min-width: 64px;
-  height: 40px !important;
-  min-height: 40px !important;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 16px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-body.view-now #now .controls > #speedToggle.changed {
-  background: var(--accent) !important;
-  color: var(--accentText) !important;
-}
-.speed-popover {
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-}
-.speed-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin: 8px 0 12px;
-}
-.speed-option {
-  min-height: 44px;
-  font-variant-numeric: tabular-nums;
-}
-.speed-option[aria-checked='true'] {
-  background: var(--accent);
-  color: var(--accentText);
-  border-color: var(--accent);
-}
-.speed-pitch {
-  justify-content: space-between;
-}
-/* 10秒戻る・進む(2026-11-28、R-29)。速さのボタンの左右。矢印の下に小さく「10」 */
-body.view-now #now .controls > #back10 {
-  grid-column: 2 !important;
-  grid-row: 2 !important;
-}
-body.view-now #now .controls > #forward10 {
-  grid-column: 4 !important;
-  grid-row: 2 !important;
-}
-body.view-now #now .controls > .skip-btn {
-  position: relative;
-  justify-self: center;
-  width: 52px !important;
-}
-.skip-btn span {
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  transform: translateX(-50%);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-}
 /* A-B リピート(R-30)。再生位置のバーのすぐ下に、A から B までの線を引く(バーの塗りと重ならないように。押しても通り抜ける) */
 body.view-now #now > #abBand {
   grid-row: 5 !important;
@@ -3003,12 +2937,50 @@ body.view-now #now .settings-overlay > .settings-popup {
 body.reverse-play.view-now #now > #seek {
   transform: scaleX(-1);
 }
-/* 速さのボタンに「逆」「A-B」が付いても切れないよう、幅は中身に合わせ、少し小さな字にする */
-body.view-now #now .controls > #speedToggle {
-  width: max-content !important;
-  max-width: none !important;
-  white-space: nowrap;
-  font-size: 15px;
-  padding: 0 14px !important;
-  z-index: 1;
+/* 再生の速さ(R-28)の選択肢 */
+.speed-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.speed-option {
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.speed-option[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accentText);
+  border-color: var(--accent);
+}
+/* 設定の欄の区切り。欄の中の操作(10秒・A-B)は2〜3列で並べる */
+body.view-now #now .settings-popup > .settings-section + .settings-section {
+  margin-top: 10px !important;
+}
+.settings-section .settings-row .settings-heading,
+.settings-section .ab-head .settings-heading {
+  margin: 0;
+}
+.skip-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.skip-buttons .btn {
+  min-height: 44px;
+}
+/* 1倍以外・A-B リピート中・逆再生中は、歯車の右上に印 */
+#settingsToggle.has-state::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg, #111);
+}
+body.view-now #now > .art-toolbar #settingsToggle {
+  position: relative !important;
 }

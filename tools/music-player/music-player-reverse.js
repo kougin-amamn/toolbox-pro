@@ -1,5 +1,5 @@
 'use strict';
-/* 逆再生(2026-11-28、docs/design/music-player.md の R-32)。設定で「逆再生を使う」を入れた時だけ、速さの欄に切り替えが出る。
+/* 逆再生(2026-11-28、docs/design/music-player.md の R-32)。設定の欄(歯車)の「逆再生」を入れるとすぐ逆になる。
    作り: 曲全体をデコードして後ろから前へ並べ替え、WAV にして、いつもの再生部品(localAudio)で流す。
    こうすると、再生・一時停止・音量・イコライザ・ビジュアライザー・倍速・曲の終わりで次へ、が今のまま動く。
    - 入れた時は、今の位置から曲の始まりへ向かって流れる。切った時は、その位置から普通に流れる
@@ -57,8 +57,8 @@ function renderReverse() {
   $('reverseToggle').setAttribute('aria-checked', String(reverseOn));
   $('reverseToggle').disabled = reverseBuilding;
   document.body.classList.toggle('reverse-play', reverseOn);
-  $('reverseLabel').textContent = reverseBuilding ? '逆再生(準備中…)' : '逆再生';
-  applySpeed(); // 速さのボタンに「逆」を出す
+  $('reverseLabel').textContent = reverseBuilding ? '逆再生(準備中…)' : '逆再生(試験的)';
+  refreshSettingsBadge(); // 歯車に印
 }
 function forgetReverse() {
   if (reverseUrl) URL.revokeObjectURL(reverseUrl);
@@ -118,10 +118,6 @@ async function setReverse(on) {
 }
 
 $('reverseToggle').onclick = () => setReverse(!reverseOn);
-onSettingsChange((settings) => {
-  $('reverseRow').hidden = !settings.reverse;
-  if (!settings.reverse && reverseOn) setReverse(false);
-});
 
 // 逆再生中は、時間を元の曲の位置で出す(いつもの表示の後に書き直す。localAudio の ontimeupdate は先に付いている)
 function showOriginalTime() {

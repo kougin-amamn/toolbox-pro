@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111111" />
     <title>Music Player | Toolbox Pro</title>
-    <link rel="stylesheet" href="./music-player.css?v=20261128-3" />
+    <link rel="stylesheet" href="./music-player.css?v=20261128-4" />
   </head>
   <body>
     <div class="ambient-art" id="ambientArt" aria-hidden="true"></div>
@@ -272,39 +272,6 @@
                 <use href="./music-player-icons.svg?v=20261128-3#infoIcon" />
               </svg>
             </button>
-            <button
-              class="btn ghost speed-toggle"
-              id="speedToggle"
-              type="button"
-              aria-label="再生の速さ：1倍"
-              aria-expanded="false"
-              aria-controls="speedPopover"
-              title="再生の速さ・A-B リピート"
-            >
-              1×
-            </button>
-            <button
-              class="btn square ghost skip-btn"
-              id="back10"
-              type="button"
-              aria-label="10秒戻る"
-              title="10秒戻る"
-            >
-              <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-3#backIcon" /></svg
-              ><span aria-hidden="true">10</span>
-            </button>
-            <button
-              class="btn square ghost skip-btn"
-              id="forward10"
-              type="button"
-              aria-label="10秒進む"
-              title="10秒進む"
-            >
-              <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-3#forwardIcon" /></svg
-              ><span aria-hidden="true">10</span>
-            </button>
           </div>
           <div id="volumePopover" class="volume-popover" hidden>
             <div class="line">
@@ -326,49 +293,6 @@
             </div>
             <input id="volume" type="range" min="0" max="1" step=".01" value="1" />
           </div>
-          <div id="speedPopover" class="volume-popover speed-popover" hidden>
-            <div class="line"><span>再生の速さ</span></div>
-            <div
-              id="speedOptions"
-              class="speed-options"
-              role="radiogroup"
-              aria-label="再生の速さ"
-            ></div>
-            <div class="line speed-pitch">
-              <span id="keepPitchLabel">音程も変える</span
-              ><button
-                class="toggle-switch"
-                id="keepPitch"
-                type="button"
-                role="switch"
-                aria-checked="false"
-                aria-labelledby="keepPitchLabel"
-              >
-                <span class="toggle-knob"></span>
-              </button>
-            </div>
-            <div class="line speed-pitch reverse-row" id="reverseRow" hidden>
-              <span id="reverseLabel">逆再生</span
-              ><button
-                class="toggle-switch"
-                id="reverseToggle"
-                type="button"
-                role="switch"
-                aria-checked="false"
-                aria-labelledby="reverseLabel"
-              >
-                <span class="toggle-knob"></span>
-              </button>
-            </div>
-            <div class="line ab-head">
-              <span>A-B リピート</span><output id="abStatus">未設定</output>
-            </div>
-            <div class="ab-buttons">
-              <button class="btn" id="abSetA" type="button">A を今に</button
-              ><button class="btn" id="abSetB" type="button">B を今に</button
-              ><button class="btn ghost" id="abClear" type="button">解除</button>
-            </div>
-          </div>
           <div
             id="settings"
             class="eq-overlay settings-overlay"
@@ -382,24 +306,70 @@
                 <h2 id="settingsTitle">設定</h2>
                 <button class="btn ghost" id="settingsDone" type="button">閉じる</button>
               </div>
-              <div class="panel">
-                <h3 class="settings-heading">特殊再生(試験的)</h3>
+              <div class="panel settings-section">
+                <h3 class="settings-heading">再生の速さ</h3>
+                <div
+                  id="speedOptions"
+                  class="speed-options"
+                  role="radiogroup"
+                  aria-label="再生の速さ"
+                ></div>
                 <div class="line settings-row">
-                  <span id="settingReverseLabel">逆再生を使う</span
+                  <span id="keepPitchLabel">音程も変える</span
                   ><button
                     class="toggle-switch"
-                    id="settingReverse"
+                    id="keepPitch"
                     type="button"
                     role="switch"
                     aria-checked="false"
-                    aria-labelledby="settingReverseLabel"
-                    aria-describedby="settingReverseNote"
+                    aria-labelledby="keepPitchLabel"
                   >
                     <span class="toggle-knob"></span>
                   </button>
                 </div>
-                <p class="muted small" id="settingReverseNote">
-                  入れると、速さの欄に「逆再生」が出ます。曲全体を一度読み込むので、切り替えに数秒かかり、4分の曲で約80MBのメモリを使います。端末のファイルと保存した
+              </div>
+              <div class="panel settings-section">
+                <h3 class="settings-heading">10秒戻る・進む</h3>
+                <div class="skip-buttons">
+                  <button class="btn with-icon" id="back10" type="button">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="./music-player-icons.svg?v=20261128-3#backIcon" /></svg
+                    >10秒戻る</button
+                  ><button class="btn with-icon" id="forward10" type="button">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="./music-player-icons.svg?v=20261128-3#forwardIcon" /></svg
+                    >10秒進む
+                  </button>
+                </div>
+              </div>
+              <div class="panel settings-section">
+                <div class="line ab-head">
+                  <h3 class="settings-heading">A-B リピート</h3>
+                  <output id="abStatus">未設定</output>
+                </div>
+                <div class="ab-buttons">
+                  <button class="btn" id="abSetA" type="button">A を今に</button
+                  ><button class="btn" id="abSetB" type="button">B を今に</button
+                  ><button class="btn ghost" id="abClear" type="button">解除</button>
+                </div>
+              </div>
+              <div class="panel settings-section">
+                <div class="line settings-row">
+                  <h3 class="settings-heading" id="reverseLabel">逆再生(試験的)</h3>
+                  <button
+                    class="toggle-switch"
+                    id="reverseToggle"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-labelledby="reverseLabel"
+                    aria-describedby="reverseNote"
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+                <p class="muted small" id="reverseNote">
+                  入れるとすぐ、今の位置から曲の始まりへ向かって流れます。曲全体を一度読み込むので切り替えに数秒かかり、4分の曲で約80MBのメモリを使います。端末のファイルと保存した
                   URL の曲で使えます。
                 </p>
               </div>
@@ -488,9 +458,9 @@
     <script src="./music-player-ui.js?v=20261128-3"></script>
     <script src="./music-player-playback.js?v=20261124-5"></script>
     <script src="./music-player-media-session.js?v=20261122-4"></script>
-    <script src="./music-player-speed.js?v=20261128-3"></script>
-    <script src="./music-player-seek-tools.js?v=20261128-1"></script>
-    <script src="./music-player-settings.js?v=20261128-1"></script>
-    <script src="./music-player-reverse.js?v=20261128-1"></script>
+    <script src="./music-player-settings.js?v=20261128-4"></script>
+    <script src="./music-player-speed.js?v=20261128-4"></script>
+    <script src="./music-player-seek-tools.js?v=20261128-4"></script>
+    <script src="./music-player-reverse.js?v=20261128-4"></script>
   </body>
 </html>
