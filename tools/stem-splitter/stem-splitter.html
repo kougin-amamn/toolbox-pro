@@ -85,8 +85,12 @@
             <button class="pill stop" id="stopBtn" hidden>中止</button>
           </div>
           <p class="note" id="engine">
-            初回はモデル(約172MB)と実行エンジンを取得し、端末に保存します。2回目からは取得しません。
+            初回はモデル（約172 MiB）と実行エンジンを取得します。保存できたモデルは次回も使えます。
           </p>
+          <details><summary>モデルを手動で読み込む</summary>
+            <p><a href="https://huggingface.co/timcsy/demucs-web-onnx/resolve/92e33df61cfc9eb820272aaa62d2ef6dcf4d950d/htdemucs_embedded.onnx?download=true" target="_blank" rel="noopener">モデルをダウンロード（約172 MiB）</a></p>
+            <label>保存したモデル <input id="modelFile" type="file" accept=".onnx"></label>
+          </details>
         </section>
 
         <section class="card progress-card" id="progress" aria-label="進み具合">
