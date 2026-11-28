@@ -2991,3 +2991,43 @@ body.view-now #now .settings-popup > .settings-section + .settings-section {
 body.view-now #now > .art-toolbar #settingsToggle {
   position: relative !important;
 }
+/* 表示の切り替え(R-35)。アルバムアートとビジュアライザーの所をタップすると次の表示へ */
+body.view-now #now .visual-tap {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+body.view-now #now .visual-tap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+/* 設定の欄のビジュアライザー: 表示は選ぶ欄、配色は色の丸と名前の2列 */
+#visualSettings .visual-style {
+  /* イコライザの音質プリセットの欄と同じ見た目 */
+  width: 60%;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border, #777);
+  padding: 8px 12px;
+  background: var(--surface, #242424);
+  color: inherit;
+  font: inherit;
+}
+#visualPaletteRow[hidden] {
+  display: none;
+}
+.palette-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.palette-option {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.palette-option .palette-dot {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(127, 127, 127, 0.5);
+}

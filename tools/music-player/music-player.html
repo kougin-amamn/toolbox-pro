@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111111" />
     <title>Music Player | Toolbox Pro</title>
-    <link rel="stylesheet" href="./music-player.css?v=20261128-6" />
+    <link rel="stylesheet" href="./music-player.css?v=20261128-8" />
   </head>
   <body>
     <div class="ambient-art" id="ambientArt" aria-hidden="true"></div>
@@ -104,7 +104,7 @@
           <button class="btn" id="allToQueue">すべての曲をキューに追加</button>
         </section>
         <section id="now" hidden>
-          <div class="visualizer" id="visualizer" hidden>
+          <div class="visualizer visual-tap" id="visualizer" role="button" tabindex="0" hidden>
             <canvas id="visualizerCanvas" aria-label="音声ビジュアライザー"></canvas>
             <div id="waterfall" class="waterfall" hidden>
               <p class="waterfall-status" role="status" hidden></p>
@@ -121,26 +121,6 @@
           </div>
           <div class="art-toolbar">
             <button
-              class="btn ghost palette-switch"
-              id="visualizerPalette"
-              type="button"
-              aria-label="配色：ヒート。タップで次の色へ"
-              title="配色切替"
-              hidden
-            >
-              <span class="palette-dot" aria-hidden="true"></span></button
-            ><button
-              class="btn ghost art-switch"
-              id="visualizerToggle"
-              type="button"
-              aria-label="ビジュアライザーに切り替え"
-              aria-pressed="false"
-              title="ビジュアライザーに切り替え"
-            >
-              <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-3#visualizerModeIcon" />
-              </svg></button
-            ><button
               class="btn square ghost theme-floating"
               id="themeToggle"
               type="button"
@@ -165,7 +145,13 @@
               </svg>
             </button>
           </div>
-          <div class="art large" id="nowArt" aria-hidden="true">
+          <div
+            class="art large visual-tap"
+            id="nowArt"
+            role="button"
+            tabindex="0"
+            aria-label="表示：アルバムアート。タップでスペクトラムへ"
+          >
             <svg class="icon" style="width: 90px; height: 90px">
               <use href="./music-player-icons.svg?v=20261128-3#disc" />
             </svg>
@@ -294,6 +280,25 @@
               <div class="line">
                 <h2 id="settingsTitle">設定</h2>
                 <button class="btn ghost" id="settingsDone" type="button">閉じる</button>
+              </div>
+              <div class="panel settings-section" id="visualSettings">
+                <h3 class="settings-heading">ビジュアライザー</h3>
+                <div class="line settings-row">
+                  <label for="visualStyle">表示</label
+                  ><select id="visualStyle" class="visual-style"></select>
+                </div>
+                <div id="visualPaletteRow">
+                  <div class="small muted" id="paletteLabel">配色</div>
+                  <div
+                    id="paletteOptions"
+                    class="speed-options palette-options"
+                    role="radiogroup"
+                    aria-labelledby="paletteLabel"
+                  ></div>
+                </div>
+                <p class="muted small">
+                  アルバムアートの所をタップしても、次の表示に切り替わります。
+                </p>
               </div>
               <div class="panel settings-section">
                 <h3 class="settings-heading">再生の速さ</h3>
@@ -443,7 +448,7 @@
     <script src="./music-player-wave-grid.js?v=20261128-6"></script>
     <script src="./music-player-sort.js?v=20261124-1"></script>
     <script src="./music-player-wave-surface.js?v=20261128-7"></script>
-    <script src="./music-player-core.js?v=20261128-6"></script>
+    <script src="./music-player-core.js?v=20261128-8"></script>
     <script src="./music-player-ui.js?v=20261128-3"></script>
     <script src="./music-player-playback.js?v=20261124-5"></script>
     <script src="./music-player-media-session.js?v=20261122-4"></script>

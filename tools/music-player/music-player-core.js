@@ -184,25 +184,39 @@ const FIRST_3D = MusicVisualizer.labels.length,
 const shown3d = () =>
   $('visualizer').hidden ? null : THREE_D[visualStyle - FIRST_3D]?.module || null;
 const showingWaterfall = () => !!shown3d();
+/* 配色の選択肢(設定の欄。2026-11-28、R-35)。今の表示が配色を使わない時(3D の一部・アルバムアート)は欄ごと隠す */
+const paletteSwatch = (index) =>
+  index === 0
+    ? 'linear-gradient(135deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000)'
+    : MusicVisualizer.paletteColors[index];
+$('paletteOptions').replaceChildren(
+  ...MusicVisualizer.paletteNames.map((name, index) => {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'btn speed-option palette-option';
+    option.setAttribute('role', 'radio');
+    option.innerHTML = '<span class="palette-dot" aria-hidden="true"></span>';
+    option.append(name);
+    option.querySelector('.palette-dot').style.background = paletteSwatch(index);
+    option.onclick = () => setPalette(index);
+    return option;
+  }),
+);
 function syncPaletteButton() {
-  const b = $('visualizerPalette');
-  b.hidden = $('visualizer').hidden || (showingWaterfall() && !shown3d()?.supportsPalette);
-  const name = MusicVisualizer.paletteNames[visualPalette];
-  b.setAttribute('aria-label', '配色：' + name + '。タップで次の色へ');
-  b.title = '配色：' + name;
-  b.querySelector('.palette-dot').style.background =
-    visualPalette === 0
-      ? 'linear-gradient(135deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000)'
-      : MusicVisualizer.paletteColors[visualPalette];
+  $('visualPaletteRow').hidden =
+    $('visualizer').hidden || (showingWaterfall() && !shown3d()?.supportsPalette);
+  [...$('paletteOptions').children].forEach((o, i) =>
+    o.setAttribute('aria-checked', String(i === visualPalette)),
+  );
 }
-$('visualizerPalette').onclick = () => {
-  visualPalette = (visualPalette + 1) % MusicVisualizer.paletteNames.length;
+function setPalette(index) {
+  visualPalette = index;
   try {
     localStorage.setItem('music-player-visual-palette', String(visualPalette));
   } catch (e) {}
   shown3d()?.setPalette?.(visualPalette);
   syncPaletteButton();
-};
+}
 function drawVisualizer() {
   if ($('visualizer').hidden || !visualAnalyser || !current || audio.paused) {
     visualFrame = 0;
@@ -231,31 +245,30 @@ function syncVisualizer() {
     if (audio.paused) shown3d()?.decay?.();
   }
 }
-// Cycle through artwork and the available visualizer modes using the top-right icon.
-$('visualizerToggle').onclick = () => {
-  const showingArt = $('visualizer').hidden;
-  if (showingArt) {
-    visualStyle = 0;
-  } else {
-    visualStyle = (visualStyle + 1) % (visualLabels.length + 1);
-  }
-  const active = showingArt || visualStyle !== visualLabels.length;
+/* 表示(アルバムアート・2D・3D)の切り替え(2026-11-28、R-35)。設定の欄の「表示」と、アルバムアートの所の
+   タップで変える。index は visualLabels の番号で、visualLabels.length はアルバムアート */
+const ART = visualLabels.length;
+$('visualStyle').replaceChildren(
+  ...['アルバムアート', ...visualLabels].map(
+    (name, i) => new Option(name, String(i === 0 ? ART : i - 1)),
+  ),
+);
+$('visualStyle').onchange = () => showVisual(Number($('visualStyle').value));
+function visualLabel() {
+  return $('visualizer').hidden
+    ? '表示：アルバムアート。タップでスペクトラムへ'
+    : '表示：' + visualLabels[visualStyle] + '。タップで次へ';
+}
+/* 今タップできる所(アルバムアートか、ビジュアライザー) */
+const visualTapTarget = () => ($('visualizer').hidden ? $('nowArt') : $('visualizer'));
+function showVisual(index) {
+  const active = index !== ART;
+  if (active) visualStyle = index;
   $('visualizer').hidden = !active;
   $('now').classList.toggle('visualizing', active);
-  $('visualizerToggle').setAttribute('aria-pressed', String(active));
-  const label = active
-    ? '表示：' + visualLabels[visualStyle] + '。タップで次へ'
-    : '表示：アルバムアート。タップでスペクトラムへ';
-  $('visualizerToggle').setAttribute('aria-label', label);
-  $('visualizerToggle').title = label;
-  $('visualizerToggle')
-    .querySelector('use')
-    .setAttribute(
-      'href',
-      active
-        ? './music-player-icons.svg?v=20261128-3#artModeIcon'
-        : './music-player-icons.svg?v=20261128-3#visualizerModeIcon',
-    );
+  const label = visualLabel();
+  for (const target of [$('nowArt'), $('visualizer')]) target.setAttribute('aria-label', label);
+  $('visualStyle').value = String(active ? visualStyle : ART);
   const chosen3d = active ? THREE_D[visualStyle - FIRST_3D] : null;
   $('visualizerCanvas').hidden = !!chosen3d;
   for (const d of THREE_D) if (d !== chosen3d) d.module.hide();
@@ -265,7 +278,35 @@ $('visualizerToggle').onclick = () => {
   }
   syncPaletteButton();
   syncVisualizer();
-};
+}
+function nextVisual() {
+  showVisual($('visualizer').hidden ? 0 : visualStyle + 1);
+}
+/* タップで次へ。3D はドラッグで視点を回すので、指が 10px 以上動いた時はタップにしない。
+   設定・音量・イコライザが開いていた時のタップは、それを閉じるだけにする */
+(function tapToSwitch() {
+  let start = null;
+  const popupOpen = () =>
+    !$('settings').hidden || !$('equalizer').hidden || !$('volumePopover').hidden;
+  for (const target of [$('nowArt'), $('visualizer')]) {
+    target.addEventListener('pointerdown', (e) => {
+      start = { x: e.clientX, y: e.clientY, popup: popupOpen() };
+    });
+    target.addEventListener('pointercancel', () => (start = null));
+    target.addEventListener('click', (e) => {
+      const s = e.detail === 0 ? null : start; // detail 0 は指やマウスによらない押下(キーボードなど)
+      start = null;
+      if (s && (s.popup || Math.hypot(e.clientX - s.x, e.clientY - s.y) >= 10)) return;
+      nextVisual();
+    });
+    target.addEventListener('keydown', (e) => {
+      if (e.target !== target || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      nextVisual();
+    });
+  }
+})();
+syncPaletteButton();
 
 function updateEq() {
   const values = [...document.querySelectorAll('[data-eq]')].map((el) => Number(el.value));

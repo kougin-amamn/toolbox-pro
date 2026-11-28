@@ -400,16 +400,27 @@ function makeRichWav(seconds = 6) {
         for (
           let i = 0;
           i < 20 &&
-          !document.getElementById('visualizerToggle').getAttribute('aria-label').includes('3D');
+          !{
+            click: () => visualTapTarget().click(),
+            getAttribute: (n) => visualTapTarget().getAttribute(n),
+          }
+            .getAttribute('aria-label')
+            .includes('3D');
           i++
         )
-          document.getElementById('visualizerToggle').click();
+          ({
+            click: () => visualTapTarget().click(),
+            getAttribute: (n) => visualTapTarget().getAttribute(n),
+          }).click();
         await new Promise((r) => setTimeout(r, 300));
         return {
-          label: document.getElementById('visualizerToggle').getAttribute('aria-label'),
+          label: {
+            click: () => visualTapTarget().click(),
+            getAttribute: (n) => visualTapTarget().getAttribute(n),
+          }.getAttribute('aria-label'),
           canvas: !!document.querySelector('#waterfall canvas'),
           flatHidden: document.getElementById('visualizerCanvas').hidden,
-          palette: document.getElementById('visualizerPalette').hidden,
+          palette: document.getElementById('visualPaletteRow').hidden,
           camera: !!document.getElementById('waterfallCamera'), // 視点のボタンは無い(R-33)
           status: document.querySelector('.waterfall-status').textContent,
         };
@@ -420,7 +431,10 @@ function makeRichWav(seconds = 6) {
     const mirror = await p3.evaluate(async () => {
       view('now');
       const labels = [];
-      const toggle = document.getElementById('visualizerToggle');
+      const toggle = {
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      };
       for (let i = 0; i < 20 && !toggle.getAttribute('aria-label').includes('ミラーバー'); i++) {
         toggle.click();
         labels.push(toggle.getAttribute('aria-label').replace(/^表示：|。タップで次へ$/g, ''));
@@ -456,7 +470,10 @@ function makeRichWav(seconds = 6) {
       problems.push('中が空の折れ線が残っている: ' + visualLabels.join());
     // R-18 塗り潰し: ミラーバーの次に、塗り潰し折れ線・ミラー塗り潰し。線の下を約60%で塗り、頂上の線は描かない(2026-11-25)
     const fills = await p3.evaluate(async () => {
-      const toggle = document.getElementById('visualizerToggle');
+      const toggle = {
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      };
       const canvas = document.getElementById('visualizerCanvas');
       const ctx = canvas.getContext('2d');
       const result = {};
@@ -498,7 +515,10 @@ function makeRichWav(seconds = 6) {
       );
     // R-21 円形折れ線: 円形棒の次。閉じた線だけを描き、中は塗らない(2026-11-24)
     const ringFill = await p3.evaluate(async () => {
-      const toggle = document.getElementById('visualizerToggle');
+      const toggle = {
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      };
       const canvas = document.getElementById('visualizerCanvas');
       const ctx = canvas.getContext('2d');
       const name = () => toggle.getAttribute('aria-label').replace(/^表示：|。タップで次へ$/g, '');
@@ -528,7 +548,10 @@ function makeRichWav(seconds = 6) {
       problems.push('円形折れ線(中を塗らない): ' + JSON.stringify(ringFill));
     // R-24 周波数の本数は24(柱・線・円で同じ)
     const pillarCount = await p3.evaluate(async () => {
-      const toggle = document.getElementById('visualizerToggle');
+      const toggle = {
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      };
       const canvas = document.getElementById('visualizerCanvas');
       for (
         let i = 0;
@@ -616,7 +639,10 @@ function makeRichWav(seconds = 6) {
       problems.push('3D のドラッグ: ' + JSON.stringify(view3d));
     // R-25 3D バー: 3D の次。24本、柱の中の高さの色(3D と同じシェーダー)、背景は透明、再生中は毎フレーム描く、止まると描かない
     const bars3d = await p3.evaluate(async () => {
-      const toggle = document.getElementById('visualizerToggle');
+      const toggle = {
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      };
       toggle.click();
       await new Promise((r) => setTimeout(r, 400));
       const result = {
@@ -663,7 +689,10 @@ function makeRichWav(seconds = 6) {
       problems.push('3D バー: ' + JSON.stringify(bars3d));
     // R-22 3D グリッド: 3D バーの次。発光の部品を読み、再生中は行が増えた時だけ描く。視点は斜めから。次は 3D 波動水面
     const grid = await p3.evaluate(async () => {
-      const toggle = document.getElementById('visualizerToggle');
+      const toggle = {
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      };
       toggle.click();
       await new Promise((r) => setTimeout(r, 400));
       const label = toggle.getAttribute('aria-label');
@@ -672,7 +701,7 @@ function makeRichWav(seconds = 6) {
         waterfall: !document.getElementById('waterfall').hidden,
         canvas: !!document.querySelector('#waveGrid canvas'),
         button: !!document.getElementById('waterfallCamera'),
-        palette: document.getElementById('visualizerPalette').hidden,
+        palette: document.getElementById('visualPaletteRow').hidden,
       };
       audio.currentTime = 0; // 前の確認で曲の終わり近くまで進んでいるので、頭から
       if (audio.paused) await audio.play();
@@ -824,10 +853,18 @@ function makeRichWav(seconds = 6) {
       for (
         let i = 0;
         i < 20 &&
-        !document.getElementById('visualizerToggle').getAttribute('aria-label').includes('3D');
+        !{
+          click: () => visualTapTarget().click(),
+          getAttribute: (n) => visualTapTarget().getAttribute(n),
+        }
+          .getAttribute('aria-label')
+          .includes('3D');
         i++
       )
-        document.getElementById('visualizerToggle').click();
+        ({
+          click: () => visualTapTarget().click(),
+          getAttribute: (n) => visualTapTarget().getAttribute(n),
+        }).click();
     });
     await fifth.page.waitForTimeout(400);
     await fifth.page.evaluate(() => audio.play());
@@ -845,13 +882,19 @@ function makeRichWav(seconds = 6) {
       problems.push('3D シェーダーの失敗の時: ' + JSON.stringify(fallback));
     // 3D バーも、シェーダーを組み立てられない時は柱1本ずつ1色で塗って描き続ける
     const barsFallback = await fifth.page.evaluate(async () => {
-      document.getElementById('visualizerToggle').click();
+      ({
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      }).click();
       await new Promise((r) => setTimeout(r, 400));
       audio.currentTime = 0;
       if (audio.paused) await audio.play();
       await new Promise((r) => setTimeout(r, 600));
       return {
-        label: document.getElementById('visualizerToggle').getAttribute('aria-label'),
+        label: {
+          click: () => visualTapTarget().click(),
+          getAttribute: (n) => visualTapTarget().getAttribute(n),
+        }.getAttribute('aria-label'),
         failed: MusicBars3D.shaderFailed,
         bars: MusicBars3D.visibleBars,
       };
@@ -1067,6 +1110,71 @@ function makeRichWav(seconds = 6) {
       reverse.ramp.join() !== 'true,true'
     )
       problems.push('設定と逆再生: ' + JSON.stringify(reverse));
+
+    // R-35 ビジュアライザーの設定は設定の欄へ。アルバムアートの所をタップすると次の表示。3D のドラッグでは変わらない
+    const visualTap = await speedPage.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      view('now');
+      const out = {
+        toolbar: ['visualizerToggle', 'visualizerPalette'].filter((id) =>
+          document.getElementById(id),
+        ),
+        options: document.getElementById('visualStyle').options.length,
+        paletteHiddenOnArt: document.getElementById('visualPaletteRow').hidden,
+        expectOptions: MusicVisualizer.labels.length + 5,
+        expectChecked: MusicVisualizer.paletteNames[2],
+        expectNext: visualLabels[MusicVisualizer.labels.indexOf('棒形式') + 1],
+      };
+      document.getElementById('settingsToggle').click();
+      const select = document.getElementById('visualStyle');
+      select.value = String(MusicVisualizer.labels.indexOf('棒形式'));
+      select.dispatchEvent(new Event('change'));
+      out.chosen = visualTapTarget().getAttribute('aria-label');
+      out.paletteShown = !document.getElementById('visualPaletteRow').hidden;
+      document.querySelectorAll('#paletteOptions .palette-option')[2].click();
+      out.palette = [visualPalette, localStorage.getItem('music-player-visual-palette')];
+      out.checked = document.querySelector('#paletteOptions [aria-checked="true"]').textContent;
+      document.getElementById('settingsDone').click();
+      await wait(50);
+      return out;
+    });
+    // 本物のタップ(マウスの押して離す)
+    const tapAt = async (dx) => {
+      const box = await speedPage.page.locator('#visualizer').boundingBox();
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      await speedPage.page.mouse.move(x, y);
+      await speedPage.page.mouse.down();
+      await speedPage.page.mouse.move(x + dx, y, { steps: 3 });
+      await speedPage.page.mouse.up();
+      await speedPage.page.waitForTimeout(80);
+      return speedPage.page.evaluate(() => visualTapTarget().getAttribute('aria-label'));
+    };
+    visualTap.tapped = await tapAt(0);
+    visualTap.dragged = await tapAt(60);
+    visualTap.select = await speedPage.page.evaluate(
+      () => document.getElementById('visualStyle').selectedOptions[0].textContent,
+    );
+    const toArt = await speedPage.page.evaluate(() => {
+      showVisual(visualLabels.length - 1);
+      visualTapTarget().click();
+      return [visualTapTarget().id, document.getElementById('visualizer').hidden];
+    });
+    visualTap.toArt = toArt.join();
+    if (
+      visualTap.toolbar.length ||
+      visualTap.options !== visualTap.expectOptions ||
+      !visualTap.paletteHiddenOnArt ||
+      visualTap.chosen !== '表示：棒形式。タップで次へ' ||
+      !visualTap.paletteShown ||
+      visualTap.palette.join() !== '2,2' ||
+      visualTap.checked !== visualTap.expectChecked ||
+      visualTap.tapped !== '表示：' + visualTap.expectNext + '。タップで次へ' ||
+      visualTap.dragged !== visualTap.tapped ||
+      visualTap.select !== visualTap.tapped.replace(/^表示：|。タップで次へ$/g, '') ||
+      visualTap.toArt !== 'nowArt,true'
+    )
+      problems.push('ビジュアライザーの設定とタップ: ' + JSON.stringify(visualTap));
     await speedPage.context.close();
 
     // 曲を選ぶ前と後で、アルバムアートの大きさが同じで、正方形(2026-11-28)
@@ -1323,10 +1431,18 @@ function makeRichWav(seconds = 6) {
         for (
           let i = 0;
           i < 20 &&
-          !document.getElementById('visualizerToggle').getAttribute('aria-label').includes('3D');
+          !{
+            click: () => visualTapTarget().click(),
+            getAttribute: (n) => visualTapTarget().getAttribute(n),
+          }
+            .getAttribute('aria-label')
+            .includes('3D');
           i++
         )
-          document.getElementById('visualizerToggle').click();
+          ({
+            click: () => visualTapTarget().click(),
+            getAttribute: (n) => visualTapTarget().getAttribute(n),
+          }).click();
       });
       await fourth.page.waitForTimeout(500);
       const text = await fourth.page.evaluate(
@@ -1348,7 +1464,10 @@ function makeRichWav(seconds = 6) {
     await noGlow.page.waitForTimeout(300);
     const plain = await noGlow.page.evaluate(async () => {
       view('now');
-      const toggle = document.getElementById('visualizerToggle');
+      const toggle = {
+        click: () => visualTapTarget().click(),
+        getAttribute: (n) => visualTapTarget().getAttribute(n),
+      };
       for (let i = 0; i < 20 && !toggle.getAttribute('aria-label').includes('3D グリッド'); i++)
         toggle.click();
       await new Promise((r) => setTimeout(r, 400));
