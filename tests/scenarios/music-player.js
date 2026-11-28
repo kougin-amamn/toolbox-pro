@@ -812,6 +812,71 @@ function makeRichWav(seconds = 6) {
       problems.push('3D バーのシェーダーの失敗の時: ' + JSON.stringify(barsFallback));
     problems.push(...splitErrors(fifth.logs).real);
 
+    // 再生の速さ(R-28、2026-11-28): 選んだ速さが今の曲と次の曲に付き、覚えておかれる。音程の扱いを切り替えられる
+    const speedPage = await site.open('tools/music-player/music-player.html', { wait: 500 });
+    await speedPage.page.setInputFiles('#files', [savedFile, otherFile]);
+    await speedPage.page.waitForFunction(
+      () => document.querySelectorAll('#tracks .song').length === 2,
+    );
+    const speed = await speedPage.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const out = {};
+      document.querySelector('#tracks .song').click();
+      view('now');
+      const toggle = document.getElementById('speedToggle');
+      out.start = [
+        toggle.textContent.trim(),
+        toggle.classList.contains('changed'),
+        audio.playbackRate,
+      ];
+      toggle.click();
+      out.opened = !document.getElementById('speedPopover').hidden;
+      out.options = [...document.querySelectorAll('#speedOptions button')]
+        .map((b) => b.textContent)
+        .join();
+      document.querySelector('#speedOptions [data-rate="1.5"]').click();
+      out.chosen = [
+        toggle.textContent.trim(),
+        toggle.classList.contains('changed'),
+        audio.playbackRate,
+        audio.preservesPitch,
+        document.querySelector('#speedOptions [data-rate="1.5"]').getAttribute('aria-checked'),
+      ];
+      document.getElementById('keepPitch').click();
+      out.pitch = [
+        audio.preservesPitch,
+        document.getElementById('keepPitch').getAttribute('aria-checked'),
+      ];
+      out.saved = localStorage.getItem('music-player-speed');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      out.closed = document.getElementById('speedPopover').hidden;
+      document.getElementById('next').click();
+      await wait(400);
+      out.nextTrack = [audio.playbackRate, audio.preservesPitch];
+      return out;
+    });
+    if (
+      speed.start.join() !== '1×,false,1' ||
+      !speed.opened ||
+      speed.options !== '0.5×,0.75×,1×,1.25×,1.5×,2×' ||
+      speed.chosen.join() !== '1.5×,true,1.5,true,true' ||
+      speed.pitch.join() !== 'false,true' ||
+      speed.saved !== '{"rate":1.5,"keepPitch":false}' ||
+      !speed.closed ||
+      speed.nextTrack.join() !== '1.5,false'
+    )
+      problems.push('再生の速さ: ' + JSON.stringify(speed));
+    // 開き直しても速さが残る(同じ端末の保存から読む)
+    await speedPage.page.reload();
+    await speedPage.page.waitForTimeout(500);
+    const reloaded = await speedPage.page.evaluate(() => [
+      document.getElementById('speedToggle').textContent.trim(),
+      audio.defaultPlaybackRate,
+    ]);
+    if (reloaded[0] !== '1.5×' || reloaded[1] !== 1.5)
+      problems.push('再生の速さ(開き直し): ' + JSON.stringify(reloaded));
+    await speedPage.context.close();
+
     // ローカルとオンラインのタブ(R-19)と、操作の後の動き(R-20)(2026-11-23)
     const tabsPage = await site.open('tools/music-player/music-player.html', { wait: 500 });
     tabsPage.page.on('dialog', (d) => d.accept());

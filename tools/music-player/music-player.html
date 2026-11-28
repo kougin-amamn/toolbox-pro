@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111111" />
     <title>Music Player | Toolbox Pro</title>
-    <link rel="stylesheet" href="./music-player.css?v=20261124-9" />
+    <link rel="stylesheet" href="./music-player.css?v=20261128-1" />
   </head>
   <body>
     <div class="ambient-art" id="ambientArt" aria-hidden="true"></div>
@@ -115,7 +115,9 @@
             <div id="waveGrid" class="waterfall" hidden>
               <p class="waterfall-status" role="status" hidden></p>
             </div>
-            <div id="waveSurface" class="waterfall" hidden><p class="waterfall-status" role="status" hidden></p></div>
+            <div id="waveSurface" class="waterfall" hidden>
+              <p class="waterfall-status" role="status" hidden></p>
+            </div>
           </div>
           <div class="art-toolbar">
             <button
@@ -255,6 +257,17 @@
                 <use href="./music-player-icons.svg?v=20261124-9#infoIcon" />
               </svg>
             </button>
+            <button
+              class="btn ghost speed-toggle"
+              id="speedToggle"
+              type="button"
+              aria-label="再生の速さ：1倍"
+              aria-expanded="false"
+              aria-controls="speedPopover"
+              title="再生の速さ"
+            >
+              1×
+            </button>
           </div>
           <div id="volumePopover" class="volume-popover" hidden>
             <div class="line">
@@ -275,6 +288,28 @@
               ></span>
             </div>
             <input id="volume" type="range" min="0" max="1" step=".01" value="1" />
+          </div>
+          <div id="speedPopover" class="volume-popover speed-popover" hidden>
+            <div class="line"><span>再生の速さ</span></div>
+            <div
+              id="speedOptions"
+              class="speed-options"
+              role="radiogroup"
+              aria-label="再生の速さ"
+            ></div>
+            <div class="line speed-pitch">
+              <span id="keepPitchLabel">音程も変える</span
+              ><button
+                class="toggle-switch"
+                id="keepPitch"
+                type="button"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="keepPitchLabel"
+              >
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
           </div>
           <div
             id="equalizer"
@@ -359,5 +394,6 @@
     <script src="./music-player-ui.js?v=20261124-9"></script>
     <script src="./music-player-playback.js?v=20261124-5"></script>
     <script src="./music-player-media-session.js?v=20261122-4"></script>
+    <script src="./music-player-speed.js?v=20261128-1"></script>
   </body>
 </html>

@@ -2856,3 +2856,46 @@ body.view-online #online .library-footnote {
   width: 18px;
   height: 18px;
 }
+/* 再生の速さ(2026-11-28、R-28)。2段目の真ん中に「1×」を置き、1倍以外の時は色を付ける */
+body.view-now #now .controls > #speedToggle {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+  justify-self: center;
+  align-self: center;
+  width: auto !important;
+  min-width: 64px;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+body.view-now #now .controls > #speedToggle.changed {
+  background: var(--accent) !important;
+  color: var(--accentText) !important;
+}
+.speed-popover {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+.speed-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.speed-option {
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.speed-option[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accentText);
+  border-color: var(--accent);
+}
+.speed-pitch {
+  justify-content: space-between;
+}
