@@ -23,10 +23,15 @@ function applySpeed() {
     element.preservesPitch = keepPitch;
     element.webkitPreservesPitch = keepPitch; // 古い Safari
   }
+  // A-B リピート中はボタンに「A-B」も出す(music-player-seek-tools.js)
+  const repeating = typeof abActive === 'function' && abActive();
   const button = $('speedToggle');
-  button.textContent = speedLabel(playbackSpeed);
-  button.classList.toggle('changed', playbackSpeed !== 1);
-  button.setAttribute('aria-label', '再生の速さ：' + playbackSpeed + '倍');
+  button.textContent = speedLabel(playbackSpeed) + (repeating ? ' A-B' : '');
+  button.classList.toggle('changed', playbackSpeed !== 1 || repeating);
+  button.setAttribute(
+    'aria-label',
+    '再生の速さ：' + playbackSpeed + '倍' + (repeating ? '、A-B リピート中' : ''),
+  );
   for (const option of $('speedOptions').children)
     option.setAttribute('aria-checked', String(Number(option.dataset.rate) === playbackSpeed));
   $('keepPitch').setAttribute('aria-checked', String(!keepPitch));

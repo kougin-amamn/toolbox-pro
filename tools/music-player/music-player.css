@@ -2899,3 +2899,89 @@ body.view-now #now .controls > #speedToggle.changed {
 .speed-pitch {
   justify-content: space-between;
 }
+/* 10秒戻る・進む(2026-11-28、R-29)。速さのボタンの左右。矢印の下に小さく「10」 */
+body.view-now #now .controls > #back10 {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+}
+body.view-now #now .controls > #forward10 {
+  grid-column: 4 !important;
+  grid-row: 2 !important;
+}
+body.view-now #now .controls > .skip-btn {
+  position: relative;
+  justify-self: center;
+  width: 52px !important;
+}
+.skip-btn span {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* A-B リピート(R-30)。再生位置のバーのすぐ下に、A から B までの線を引く(バーの塗りと重ならないように。押しても通り抜ける) */
+body.view-now #now > #abBand {
+  grid-row: 5 !important;
+  grid-column: 1 / -1;
+  align-self: center;
+  position: relative;
+  height: 4px;
+  margin: 0 8px;
+  transform: translateY(10px);
+  pointer-events: none;
+  z-index: 1;
+}
+.ab-band[hidden] {
+  display: none !important;
+}
+.ab-band span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--ab-from, 0);
+  width: var(--ab-width, 0);
+  border-radius: 2px;
+  background: var(--accent);
+}
+/* 両端に短い縦の印(A と B) */
+.ab-band span::before,
+.ab-band span::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+.ab-band span::before {
+  left: 0;
+}
+.ab-band span::after {
+  right: 0;
+}
+.ab-band.only-a span {
+  width: 2px;
+}
+.ab-head {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.ab-head output {
+  font-size: 13px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.ab-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.ab-buttons .btn {
+  min-height: 44px;
+  padding: 0 6px;
+}

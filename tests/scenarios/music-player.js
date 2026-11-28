@@ -893,6 +893,72 @@ function makeRichWav(seconds = 6) {
     ]);
     if (reloaded[0] !== '1.5×' || reloaded[1] !== 1.5)
       problems.push('再生の速さ(開き直し): ' + JSON.stringify(reloaded));
+    // 10秒戻る・進む(R-29)と A-B リピート(R-30)。6秒の曲で、速さは 1 倍に戻して見る
+    await speedPage.page.setInputFiles('#files', [longFile]);
+    await speedPage.page.waitForTimeout(400);
+    const seekTools = await speedPage.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const out = {};
+      document.querySelector('#speedOptions [data-rate="1"]').click();
+      const row = [...document.querySelectorAll('#tracks .song')].find((r) =>
+        r.getAttribute('aria-label').includes('long'),
+      );
+      row.click();
+      view('now');
+      await wait(300);
+      audio.pause();
+      audio.currentTime = 3;
+      document.getElementById('back10').click();
+      out.back = audio.currentTime;
+      audio.currentTime = 2;
+      document.getElementById('forward10').click();
+      out.forward = Math.round(audio.currentTime * 10) / 10;
+      out.duration = Math.round(audio.duration * 10) / 10;
+      // A-B: 1秒で A、0.2秒では B にできない、2秒で B
+      audio.currentTime = 1;
+      document.getElementById('abSetA').click();
+      audio.currentTime = 1.2;
+      document.getElementById('abSetB').click();
+      out.tooClose = document.getElementById('abStatus').textContent;
+      audio.currentTime = 2;
+      document.getElementById('abSetB').click();
+      out.status = document.getElementById('abStatus').textContent;
+      out.band = !document.getElementById('abBand').hidden;
+      out.button = document.getElementById('speedToggle').textContent.trim();
+      audio.currentTime = 1.6;
+      await audio.play();
+      let max = 0,
+        looped = false,
+        last = audio.currentTime;
+      const until = performance.now() + 1500;
+      while (performance.now() < until) {
+        await wait(30);
+        max = Math.max(max, audio.currentTime);
+        if (audio.currentTime < last - 0.3) looped = true;
+        last = audio.currentTime;
+      }
+      audio.pause();
+      out.max = Math.round(max * 100) / 100;
+      out.looped = looped;
+      document.getElementById('abClear').click();
+      out.cleared = [
+        document.getElementById('abStatus').textContent,
+        document.getElementById('abBand').hidden,
+      ];
+      return out;
+    });
+    if (
+      seekTools.back !== 0 ||
+      seekTools.forward !== seekTools.duration ||
+      !seekTools.tooClose.startsWith('A 0:01 → B を決めてください') ||
+      seekTools.status !== 'A 0:01 → B 0:02' ||
+      !seekTools.band ||
+      seekTools.button !== '1× A-B' ||
+      !seekTools.looped ||
+      seekTools.max > 2.2 ||
+      seekTools.cleared.join() !== '未設定,true'
+    )
+      problems.push('10秒戻る・進む、A-B リピート: ' + JSON.stringify(seekTools));
     await speedPage.context.close();
 
     // ローカルとオンラインのタブ(R-19)と、操作の後の動き(R-20)(2026-11-23)
