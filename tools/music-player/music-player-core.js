@@ -172,7 +172,7 @@ try {
   );
 } catch (e) {}
 /* 3D の種類は、2D の種類の後ろに置く(3D: music-player-waterfall.js、3D バー: music-player-bars3d.js、
-   3D グリッド: music-player-wave-grid.js)。どれも show・hide・frame・message・nextCamera・cameraName・ready を持つ */
+   3D グリッド: music-player-wave-grid.js)。どれも show・hide・frame・message・ready を持つ。視点はどれもドラッグで回す(R-33。視点のボタンは無し) */
 const THREE_D = [
   { module: MusicWaterfall, host: 'waterfall' },
   { module: MusicBars3D, host: 'bars3d' },
@@ -258,24 +258,13 @@ $('visualizerToggle').onclick = () => {
     );
   const chosen3d = active ? THREE_D[visualStyle - FIRST_3D] : null;
   $('visualizerCanvas').hidden = !!chosen3d;
-  $('waterfallCamera').hidden = !chosen3d;
   for (const d of THREE_D) if (d !== chosen3d) d.module.hide();
   if (chosen3d) {
     chosen3d.module.setPalette?.(visualPalette);
-    setCameraLabel(chosen3d.module.cameraName);
     chosen3d.module.show($(chosen3d.host)).then(() => syncVisualizer());
   }
   syncPaletteButton();
   syncVisualizer();
-};
-function setCameraLabel(name) {
-  const label = '視点：' + name + '。タップで次の視点へ';
-  $('waterfallCamera').setAttribute('aria-label', label);
-  $('waterfallCamera').title = '視点：' + name;
-}
-$('waterfallCamera').onclick = () => {
-  const d3 = shown3d();
-  if (d3) setCameraLabel(d3.nextCamera());
 };
 
 function updateEq() {

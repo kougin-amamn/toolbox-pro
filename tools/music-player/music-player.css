@@ -2634,8 +2634,7 @@ body.view-now #now > .art-toolbar #visualizerPalette:focus-visible {
 /* 3D ウォーターフォール(2026-11-22)。描く場所は 2D のキャンバスと同じ余白 */
 .visualizer canvas[hidden],
 .waterfall[hidden],
-.waterfall-status[hidden],
-body.view-now #now > .art-toolbar .camera-switch[hidden] {
+.waterfall-status[hidden] {
   display: none !important;
 }
 .waterfall {
@@ -2827,12 +2826,13 @@ body.view-online #online .library-footnote {
     animation: none;
   }
 }
-/* 3D グリッドはドラッグで視点を回す(2026-11-24)。指の動きを画面のスクロールに取られないようにする */
-#waveGrid canvas {
+/* 3D はどれもドラッグで視点を回す(2026-11-24 に 3D グリッド、2026-11-28 に全部。R-33)。
+   指の動きを画面のスクロールに取られないようにする */
+.waterfall canvas {
   touch-action: none;
   cursor: grab;
 }
-#waveGrid canvas:active {
+.waterfall canvas:active {
   cursor: grabbing;
 }
 /* 並べ替え(2026-11-24、R-23)。狭い画面では アーティスト | ジャンル を横に並べ、並べ替えは全幅にして縦を詰める */

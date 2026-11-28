@@ -410,7 +410,7 @@ function makeRichWav(seconds = 6) {
           canvas: !!document.querySelector('#waterfall canvas'),
           flatHidden: document.getElementById('visualizerCanvas').hidden,
           palette: document.getElementById('visualizerPalette').hidden,
-          camera: document.getElementById('waterfallCamera').hidden,
+          camera: !!document.getElementById('waterfallCamera'), // 視点のボタンは無い(R-33)
           status: document.querySelector('.waterfall-status').textContent,
         };
       });
@@ -599,16 +599,21 @@ function makeRichWav(seconds = 6) {
     await p3.waitForTimeout(500);
     if ((await p3.evaluate(() => window.__threeRenders)) !== paused0)
       problems.push('3D: 一時停止の後も描いている');
+    // R-33 視点はドラッグで回す: 回すと1回だけ描く。指の動きはスクロールに取られない
     const view3d = await p3.evaluate(() => {
+      const canvas = document.querySelector('#waterfall canvas');
       const before = window.__threeRenders;
-      document.getElementById('waterfallCamera').click();
+      canvas.__orbit.emit('start');
+      canvas.__orbit.emit('change');
+      canvas.__orbit.emit('end');
       return {
-        label: document.getElementById('waterfallCamera').getAttribute('aria-label'),
+        orbit: MusicWaterfall.orbit,
         drew: window.__threeRenders - before,
+        touch: getComputedStyle(canvas).touchAction,
       };
     });
-    if (!view3d.label.startsWith('視点：正面') || view3d.drew !== 1)
-      problems.push('3D の視点: ' + JSON.stringify(view3d));
+    if (!view3d.orbit || view3d.drew !== 1 || view3d.touch !== 'none')
+      problems.push('3D のドラッグ: ' + JSON.stringify(view3d));
     // R-25 3D バー: 3D の次。24本、柱の中の高さの色(3D と同じシェーダー)、背景は透明、再生中は毎フレーム描く、止まると描かない
     const bars3d = await p3.evaluate(async () => {
       const toggle = document.getElementById('visualizerToggle');
@@ -621,7 +626,7 @@ function makeRichWav(seconds = 6) {
           !document.getElementById('waterfall').hidden ||
           !document.getElementById('waveGrid').hidden,
         canvas: !!document.querySelector('#bars3d canvas'),
-        camera: document.getElementById('waterfallCamera').getAttribute('aria-label'),
+        orbit: MusicBars3D.orbit,
         count: MusicBars3D.count,
         transparent:
           window.__renderers.at(-1).options.alpha && window.__renderers.at(-1).clearAlpha === 0,
@@ -637,8 +642,9 @@ function makeRichWav(seconds = 6) {
       const r1 = MusicBars3D.renders;
       await new Promise((r) => setTimeout(r, 400));
       result.idle = MusicBars3D.renders - r1;
-      document.getElementById('waterfallCamera').click();
-      result.nextCamera = document.getElementById('waterfallCamera').getAttribute('aria-label');
+      const r2 = MusicBars3D.renders;
+      document.querySelector('#bars3d canvas').__orbit.emit('change');
+      result.dragDrew = MusicBars3D.renders - r2;
       return result;
     });
     if (
@@ -646,13 +652,13 @@ function makeRichWav(seconds = 6) {
       !bars3d.shown ||
       bars3d.others ||
       !bars3d.canvas ||
-      !bars3d.camera.startsWith('視点：斜め') ||
+      !bars3d.orbit ||
       bars3d.count !== 24 ||
       !bars3d.transparent ||
       bars3d.renders < 20 ||
       bars3d.visibleBars !== 24 ||
       bars3d.idle > 0 ||
-      !bars3d.nextCamera.startsWith('視点：正面')
+      bars3d.dragDrew !== 1
     )
       problems.push('3D バー: ' + JSON.stringify(bars3d));
     // R-22 3D グリッド: 3D バーの次。発光の部品を読み、再生中は行が増えた時だけ描く。視点は斜めから。次は 3D 波動水面
@@ -665,8 +671,7 @@ function makeRichWav(seconds = 6) {
         grid: !document.getElementById('waveGrid').hidden,
         waterfall: !document.getElementById('waterfall').hidden,
         canvas: !!document.querySelector('#waveGrid canvas'),
-        camera: document.getElementById('waterfallCamera').getAttribute('aria-label'),
-        cameraShown: !document.getElementById('waterfallCamera').hidden,
+        button: !!document.getElementById('waterfallCamera'),
         palette: document.getElementById('visualizerPalette').hidden,
       };
       audio.currentTime = 0; // 前の確認で曲の終わり近くまで進んでいるので、頭から
@@ -704,16 +709,15 @@ function makeRichWav(seconds = 6) {
       background.darkComposer = (window.__composerRenders || 0) - c0;
       // ドラッグで回すと、線を作り直さずに描く
       const r2 = window.__threeRenders;
-      window.__orbit.emit('start');
-      window.__orbit.emit('change');
-      window.__orbit.emit('end');
+      const gridOrbit = document.querySelector('#waveGrid canvas').__orbit;
+      gridOrbit.emit('start');
+      gridOrbit.emit('change');
+      gridOrbit.emit('end');
       const dragged = {
         orbit: MusicWaveGrid.orbit,
         drew: window.__threeRenders - r2,
         touch: getComputedStyle(document.querySelector('#waveGrid canvas')).touchAction,
       };
-      document.getElementById('waterfallCamera').click();
-      const camera = document.getElementById('waterfallCamera').getAttribute('aria-label');
       // 3D グリッドの次は 3D 波動水面(2026-11-26〜)、その次でアルバムアートに戻る
       toggle.click();
       const surface = {
@@ -721,6 +725,29 @@ function makeRichWav(seconds = 6) {
         shown: !document.getElementById('waveSurface').hidden,
         grid: !document.getElementById('waveGrid').hidden,
       };
+      // 波動水面も、ドラッグで角度が変わる(WebGL 2.0 が使える時だけ確かめる)
+      const sc = document.querySelector('#waveSurface canvas');
+      if (MusicWaveSurface.ready && sc) {
+        const v0 = MusicWaveSurface.view,
+          box = sc.getBoundingClientRect(),
+          x = box.left + box.width / 2,
+          y = box.top + box.height / 2,
+          at = (type, dx, dy) =>
+            sc.dispatchEvent(
+              new PointerEvent(type, {
+                pointerId: 7,
+                clientX: x + dx,
+                clientY: y + dy,
+                bubbles: true,
+              }),
+            );
+        at('pointerdown', 0, 0);
+        at('pointermove', 40, 30);
+        at('pointerup', 40, 30);
+        const v1 = MusicWaveSurface.view;
+        surface.dragged = v1.yaw !== v0.yaw && v1.pitch !== v0.pitch;
+        surface.touch = getComputedStyle(sc).touchAction;
+      }
       toggle.click();
       const back = {
         visualizer: document.getElementById('visualizer').hidden,
@@ -728,15 +755,14 @@ function makeRichWav(seconds = 6) {
         surface: document.getElementById('waveSurface').hidden,
         surfaceBefore: surface,
       };
-      return { label, shown, playing, idle, background, dragged, camera, back };
+      return { label, shown, playing, idle, background, dragged, back };
     });
     if (
       !grid.label.includes('3D グリッド') ||
       !grid.shown.grid ||
       grid.shown.waterfall ||
       !grid.shown.canvas ||
-      !grid.shown.cameraShown ||
-      !grid.shown.camera.startsWith('視点：斜め') ||
+      grid.shown.button ||
       !grid.shown.palette
     )
       problems.push('3D グリッドの切り替え: ' + JSON.stringify(grid));
@@ -763,7 +789,11 @@ function makeRichWav(seconds = 6) {
       problems.push('3D グリッドの背景(透明)とテーマ: ' + JSON.stringify(grid.background));
     if (!grid.dragged.orbit || grid.dragged.drew !== 1 || grid.dragged.touch !== 'none')
       problems.push('3D グリッドのドラッグ: ' + JSON.stringify(grid.dragged));
-    if (!grid.camera.startsWith('視点：正面')) problems.push('3D グリッドの視点: ' + grid.camera);
+    if (
+      'dragged' in grid.back.surfaceBefore &&
+      (!grid.back.surfaceBefore.dragged || grid.back.surfaceBefore.touch !== 'none')
+    )
+      problems.push('3D 波動水面のドラッグ: ' + JSON.stringify(grid.back.surfaceBefore));
     if (
       !grid.back.surfaceBefore.label.includes('3D 波動水面') ||
       !grid.back.surfaceBefore.shown ||

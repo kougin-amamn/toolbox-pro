@@ -5,6 +5,7 @@
   'use strict';
   /* three.js の版。music-player.html の importmap も同じ URL(3D グリッドの部品が同じ物を読む) */
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  const ADDONS_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/';
   const PIXEL_BUDGET = 1000000; // 描く画素の上限(約100万)。スマホで重くしすぎない
   const HEAT_STOPS = [
     [0.055, 0.075, 0.58],
@@ -90,8 +91,97 @@
     );
   }
 
+  /* ドラッグで視点を回す部品(OrbitControls)を読む。読めない時は null(最初の視点のまま描く) */
+  function loadOrbit(name) {
+    return import(ADDONS_URL + 'controls/OrbitControls.js')
+      .then((m) => m.OrbitControls)
+      .catch((e) => {
+        console.warn(name + ': ドラッグで回す部品を読めないので、最初の視点のままにします', e);
+        return null;
+      });
+  }
+
+  /* 3D の全部で同じ回し方(2026-11-28、R-33): ずらし(パン)は無し、真横より下には回さない、
+     拡大・縮小は正射影で 0.65〜2.8 倍・透視で距離 0.55〜1.6 倍、離した時に少し滑る。
+     触っている間と滑っている間だけ毎フレーム update し、止まってから2フレーム見て終える */
+  function attachOrbit(OrbitControls, camera, element, target, render) {
+    if (!OrbitControls) return null;
+    const orbit = new OrbitControls(camera, element);
+    orbit.enableDamping = true;
+    orbit.enablePan = false;
+    orbit.maxPolarAngle = Math.PI * 0.48;
+    orbit.minZoom = 0.65;
+    orbit.maxZoom = 2.8;
+    orbit.target.set(...target);
+    const distance = camera.position.distanceTo ? camera.position.distanceTo(orbit.target) : 0;
+    if (distance) {
+      orbit.minDistance = distance * 0.55;
+      orbit.maxDistance = distance * 1.6;
+    }
+    orbit.update();
+    let touching = 0,
+      settling = false,
+      quiet = 0;
+    function settle() {
+      const moved = orbit.update();
+      if (touching || moved) quiet = 0;
+      else quiet++;
+      if (quiet <= 2) requestAnimationFrame(settle);
+      else {
+        quiet = 0;
+        settling = false;
+      }
+    }
+    orbit.addEventListener('change', render);
+    orbit.addEventListener('start', () => {
+      touching++;
+      if (!settling) {
+        settling = true;
+        requestAnimationFrame(settle);
+      }
+    });
+    orbit.addEventListener('end', () => {
+      touching = Math.max(0, touching - 1);
+    });
+    return orbit;
+  }
+
+  /* three.js を使わない 3D(波動水面)用: ドラッグで左右(yaw)と上下(pitch)の角度を変える。
+     onChange(yaw, pitch) を呼ぶ。pitch は minPitch〜maxPitch(ラジアン)に収める */
+  function dragAngles(element, view, onChange) {
+    let last = null;
+    element.style.touchAction = 'none';
+    element.addEventListener('pointerdown', (e) => {
+      last = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      try {
+        element.setPointerCapture(e.pointerId); // 枠の外へ出ても回し続ける
+      } catch (err) {}
+    });
+    element.addEventListener('pointermove', (e) => {
+      if (!last || e.pointerId !== last.id) return;
+      const size = Math.max(1, Math.min(element.clientWidth, element.clientHeight));
+      view.yaw += ((e.clientX - last.x) / size) * Math.PI;
+      view.pitch = Math.min(
+        view.maxPitch,
+        Math.max(view.minPitch, view.pitch + ((e.clientY - last.y) / size) * Math.PI),
+      );
+      last.x = e.clientX;
+      last.y = e.clientY;
+      onChange(view.yaw, view.pitch);
+    });
+    const stop = (e) => {
+      if (last && e.pointerId === last.id) last = null;
+    };
+    element.addEventListener('pointerup', stop);
+    element.addEventListener('pointercancel', stop);
+  }
+
   root.Music3D = Object.freeze({
     THREE_URL,
+    ADDONS_URL,
+    loadOrbit,
+    attachOrbit,
+    dragAngles,
     PIXEL_BUDGET,
     pixelRatioFor,
     addLights,

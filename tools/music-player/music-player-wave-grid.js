@@ -2,13 +2,13 @@
    利用者の試作「3D 波形グリッド」を取り込んだ物。周波数(横)× 時間(奥)の格子を、音の強さで持ち上げた線で描き、発光させる。
    ビジュアライザーの種類「3D グリッド」を選んだ時だけ three.js と発光の部品を読む(three.js は 3D ウォーターフォールと同じ版)。
    試作から変えた所: 線は普通の LineSegments(試作の太線の部品は 1px なので要らない)、色は自前の7色の補間(Lut を使わない)、
-   視点はドラッグで回せ(OrbitControls。試作と同じ)、加えて3つの視点のボタン、色温度のスライダーは無し、音は再生中の音の解析(visualAnalyser)を共用、
+   視点はドラッグで回せ(OrbitControls。試作と同じ。回し方は 3D の全部で共通、R-33)、色温度のスライダーは無し、音は再生中の音の解析(visualAnalyser)を共用、
    時間は再生の時刻で数える(一時停止で止まり、戻すと空にする)。描くのは行が増えた時・視点・大きさが変わった時だけ */
 (function (root) {
   'use strict';
-  const { THREE_URL } = root.Music3D; // three.js の版は music-player-3d-common.js
-  /* 発光の部品。中で 'three' を読むので、music-player.html の importmap で THREE_URL と同じ物にしている */
-  const ADDONS_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/';
+  // three.js の版は music-player-3d-common.js。発光の部品は中で 'three' を読むので、
+  // music-player.html の importmap で THREE_URL と同じ物にしている
+  const { THREE_URL, ADDONS_URL } = root.Music3D;
   const BANDS = 48,
     ROWS = 49,
     WIDTH = 18,
@@ -27,11 +27,7 @@
     [0.84, 0xff943f],
     [1.0, 0xff4359],
   ];
-  const CAMERAS = [
-    { name: '斜め', position: [6, 9.8, 19], target: [0, 0.4, 0] },
-    { name: '正面', position: [0, 5.5, 22], target: [0, 0.4, 0] },
-    { name: '真上', position: [0, 24, 0.01], target: [0, 0, 0] },
-  ];
+  const VIEW = { position: [6, 9.8, 19], target: [0, 0.4, 0] }; // 最初の視点(斜め)
 
   let host = null,
     status = null,
@@ -44,13 +40,11 @@
     composer = null,
     present = null,
     orbit = null,
-    orbiting = 0,
     lines = null,
     positions = null,
     colors = null,
     palette = null;
-  let cameraIndex = 0,
-    lost = false,
+  let lost = false,
     renders = 0,
     segments = 0,
     resizeObserver = null;
@@ -78,7 +72,10 @@
       loading = import(THREE_URL)
         .then(async (module) => {
           THREE = module;
-          const [glow, controls] = await Promise.all([loadGlow(), loadOrbit()]);
+          const [glow, controls] = await Promise.all([
+            loadGlow(),
+            root.Music3D.loadOrbit('3D グリッド'),
+          ]);
           return build(glow, controls);
         })
         .catch((e) => {
@@ -102,16 +99,6 @@
       .then(([a, b, c, d]) => ({ ...a, ...b, ...c, ...d }))
       .catch((e) => {
         console.warn('3D グリッド: 発光の部品を読めないので、発光なしで描きます', e);
-        return null;
-      });
-  }
-
-  /* ドラッグで視点を回す部品。読めない時は視点のボタンだけ */
-  function loadOrbit() {
-    return import(ADDONS_URL + 'controls/OrbitControls.js')
-      .then((m) => m.OrbitControls)
-      .catch((e) => {
-        console.warn('3D グリッド: ドラッグで回す部品を読めないので、視点のボタンだけにします', e);
         return null;
       });
   }
@@ -180,60 +167,20 @@
       attributes: true,
       attributeFilter: ['data-theme'],
     });
-    if (OrbitControls) {
-      // 試作と同じ: ずらし(パン)は無し、真横より下には回さない、拡大は 0.65〜2.8 倍、止める時に少し滑る
-      orbit = new OrbitControls(camera, renderer.domElement);
-      orbit.enableDamping = true;
-      orbit.enablePan = false;
-      orbit.maxPolarAngle = Math.PI * 0.48;
-      orbit.minZoom = 0.65;
-      orbit.maxZoom = 2.8;
-      orbit.addEventListener('change', render);
-      // 触っている間と、離した後に滑っている間だけ、毎フレーム update する
-      orbit.addEventListener('start', () => {
-        orbiting++;
-        if (!settling) {
-          settling = true;
-          requestAnimationFrame(settle);
-        }
-      });
-      orbit.addEventListener('end', () => {
-        orbiting = Math.max(0, orbiting - 1);
-      });
-    }
-    setCamera(cameraIndex);
+    camera.position.set(...VIEW.position);
+    camera.lookAt(...VIEW.target);
+    orbit = root.Music3D.attachOrbit(
+      OrbitControls,
+      camera,
+      renderer.domElement,
+      VIEW.target,
+      render,
+    );
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
     resize();
     say('');
     return true;
-  }
-
-  // 触っている間と、離した後に滑っている間は update を続ける。止まってから2フレーム見て終える
-  let quietFrames = 0,
-    settling = false;
-  function settle() {
-    const moved = orbit && orbit.update();
-    if (orbiting || moved) quietFrames = 0;
-    else quietFrames++;
-    if (quietFrames <= 2) requestAnimationFrame(settle);
-    else {
-      quietFrames = 0;
-      settling = false;
-    }
-  }
-
-  function setCamera(index) {
-    cameraIndex = index;
-    if (!camera) return;
-    camera.position.set(...CAMERAS[index].position);
-    camera.zoom = 1;
-    camera.lookAt(...CAMERAS[index].target);
-    camera.updateProjectionMatrix();
-    if (orbit) {
-      orbit.target.set(...CAMERAS[index].target);
-      orbit.update();
-    }
   }
 
   /* 線は作り直さず、今の格子を描くだけ(視点を動かした時) */
@@ -395,7 +342,6 @@
 
   root.MusicWaveGrid = {
     label: '3D グリッド',
-    cameraNames: CAMERAS.map((c) => c.name),
     show(element) {
       host = element;
       status = host.querySelector('.waterfall-status');
@@ -426,14 +372,6 @@
     },
     message(text) {
       say(text);
-    },
-    nextCamera() {
-      setCamera((cameraIndex + 1) % CAMERAS.length);
-      draw();
-      return CAMERAS[cameraIndex].name;
-    },
-    get cameraName() {
-      return CAMERAS[cameraIndex].name;
     },
     get ready() {
       return !!renderer;

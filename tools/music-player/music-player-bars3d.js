@@ -2,18 +2,14 @@
    利用者の試作「3D オーディオバー」を元にした物。左が低音・右が高音の柱を1列に並べ、今の音の強さで伸ばす。
    試作から変えた所(既存の決まりに合わせた): 本数は 2D と同じ24本、高さの基準は全部の表示で共通(R-27)、色は柱の中の高さのヒート(3D と同じ7色)、
    背景は透明、光と描く細かさは 3D と同じ(music-player-3d-common.js)、音は再生中の音の解析(visualAnalyser)を共用、
-   視点は 斜め・正面・真上 の切り替え。描くのは再生中の各フレームと、視点・大きさが変わった時だけ */
+   視点はドラッグで回す(3D の全部で共通、R-33。最初は斜め)。描くのは再生中の各フレームと、視点・大きさが変わった時だけ */
 (function (root) {
   'use strict';
   const { THREE_URL } = root.Music3D;
   const COUNT = 24; // 2D と同じ本数(R-24)
   const SPACING = 2; // 柱の間隔。試作(48本・間隔1)と同じ幅に並べる
   const MAX_H = 8; // 柱の最大の高さ。色の目盛りもこの高さで赤
-  const CAMERAS = [
-    { name: '斜め', position: [13, 13, 41], target: [0, 3.2, 0] },
-    { name: '正面', position: [0, 4, 41], target: [0, 3.2, 0] },
-    { name: '真上', position: [0, 45, 0.01], target: [0, 0, 0] },
-  ];
+  const VIEW = { position: [13, 13, 41], target: [0, 3.2, 0] }; // 最初の視点(斜め)
 
   let host = null,
     status = null,
@@ -23,14 +19,14 @@
   let renderer = null,
     scene = null,
     camera = null,
+    orbit = null,
     mesh = null,
     dummy = null,
     flatColor = null,
     shaderFailed = false,
     lost = false,
     resizeObserver = null;
-  let cameraIndex = 0,
-    renders = 0,
+  let renders = 0,
     lastTrack = null;
 
   function say(text) {
@@ -43,10 +39,10 @@
     if (THREE || failed) return Promise.resolve(!!THREE);
     if (!loading) {
       say('3D を読み込んでいます…');
-      loading = import(THREE_URL)
-        .then((module) => {
+      loading = Promise.all([import(THREE_URL), root.Music3D.loadOrbit('3D バー')])
+        .then(([module, OrbitControls]) => {
           THREE = module;
-          return build();
+          return build(OrbitControls);
         })
         .catch((e) => {
           console.warn('3D バーを準備できませんでした', e);
@@ -58,7 +54,7 @@
     return loading;
   }
 
-  function build() {
+  function build(OrbitControls) {
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -108,19 +104,20 @@
     scene.add(mesh);
     dummy = new THREE.Object3D();
 
-    setCamera(cameraIndex);
+    camera.position.set(...VIEW.position);
+    camera.lookAt(...VIEW.target);
+    orbit = root.Music3D.attachOrbit(
+      OrbitControls,
+      camera,
+      renderer.domElement,
+      VIEW.target,
+      render,
+    );
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
     resize();
     say('');
     return true;
-  }
-
-  function setCamera(index) {
-    cameraIndex = index;
-    if (!camera) return;
-    camera.position.set(...CAMERAS[index].position);
-    camera.lookAt(...CAMERAS[index].target);
   }
 
   /* 正射影の大きさ: 柱の並び(幅 約48)が横に収まるように(試作と同じ) */
@@ -168,7 +165,6 @@
 
   root.MusicBars3D = {
     label: '3D バー',
-    cameraNames: CAMERAS.map((c) => c.name),
     show(element) {
       host = element;
       status = host.querySelector('.waterfall-status');
@@ -198,13 +194,8 @@
     message(text) {
       say(text);
     },
-    nextCamera() {
-      setCamera((cameraIndex + 1) % CAMERAS.length);
-      render();
-      return CAMERAS[cameraIndex].name;
-    },
-    get cameraName() {
-      return CAMERAS[cameraIndex].name;
+    get orbit() {
+      return !!orbit;
     },
     get ready() {
       return !!renderer;
@@ -222,6 +213,7 @@
       return shaderFailed;
     },
     dispose() {
+      orbit?.dispose();
       resizeObserver?.disconnect();
       renderer?.dispose();
     },

@@ -1,6 +1,7 @@
 /* 3D ウォーターフォール(2026-11-22。docs/design/music-player.md の 2.3「3D」、docs/waterfall-prototype-review.md の案 A)。
    ビジュアライザーの種類「3D」を選んだ時だけ three.js を読み込む。柱の高さは再生中の音(visualAnalyser)から取り、
-   一定の速さで奥へ流す(拍の同期は無し)。描くのは再生中の各フレームと、視点を変えた時・大きさが変わった時だけ。 */
+   一定の速さで奥へ流す(拍の同期は無し)。視点はドラッグで回す(3D の全部で共通、R-33。最初は斜め)。
+   描くのは再生中の各フレームと、視点を変えた時・大きさが変わった時だけ。 */
 (function (root) {
   'use strict';
   const { THREE_URL } = root.Music3D; // 版・光・柱の色の決まりは music-player-3d-common.js
@@ -13,12 +14,8 @@
     MAX_H = 5; // 柱の最大の高さ。2026-11-22 に 8.4 → 5(低くした分カメラを寄せ、スマホで柱を大きく見せる)。色の目盛りもこの高さで赤
   const HISTORY = 2; // 秒。手前から奥まで流れる時間
   const SLOT = HISTORY / (ROWS - 1);
-  const CAMERAS = [
-    // 正方形に近い枠(縦横比 1.05)で、高さ 3.6 までの柱の範囲が枠の約97%に収まる距離(いちばん高い 5 でもほぼ枠の中)
-    { name: '斜め', position: [19.9, 14.5, 22.9], target: [0, 0.5, 0] },
-    { name: '正面', position: [0, 9.4, 30.7], target: [0, 0.5, 0] },
-    { name: '真上', position: [0, 26.9, 0.01], target: [0, 4, 0] },
-  ];
+  // 最初の視点(斜め)。正方形に近い枠(縦横比 1.05)で、高さ 3.6 までの柱の範囲が枠の約97%に収まる距離
+  const VIEW = { position: [19.9, 14.5, 22.9], target: [0, 0.5, 0] };
 
   let host = null,
     status = null;
@@ -28,10 +25,10 @@
   let renderer = null,
     scene = null,
     camera = null,
+    orbit = null,
     mesh = null,
     dummy = null;
-  let cameraIndex = 0,
-    lost = false,
+  let lost = false,
     renders = 0,
     resizeObserver = null;
   let shaderFailed = false,
@@ -56,10 +53,10 @@
     if (THREE || failed) return Promise.resolve(!!THREE);
     if (!loading) {
       say('3D を読み込んでいます…');
-      loading = import(THREE_URL)
-        .then((module) => {
+      loading = Promise.all([import(THREE_URL), root.Music3D.loadOrbit('3D')])
+        .then(([module, OrbitControls]) => {
           THREE = module;
-          return build();
+          return build(OrbitControls);
         })
         .catch((e) => {
           console.warn('3D を準備できませんでした', e);
@@ -71,7 +68,7 @@
     return loading;
   }
 
-  function build() {
+  function build(OrbitControls) {
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -134,7 +131,9 @@
     // 床(格子と土台の板)は描かない(2026-11-23。柱だけを浮かせて見せる)
     dummy = new THREE.Object3D();
 
-    setCamera(cameraIndex);
+    camera.position.set(...VIEW.position);
+    camera.lookAt(...VIEW.target);
+    orbit = root.Music3D.attachOrbit(OrbitControls, camera, renderer.domElement, VIEW.target, draw);
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
     resize();
@@ -174,13 +173,6 @@
         '・GPU ' +
         gpu,
     );
-  }
-
-  function setCamera(index) {
-    cameraIndex = index;
-    if (!camera) return;
-    camera.position.set(...CAMERAS[index].position);
-    camera.lookAt(...CAMERAS[index].target);
   }
 
   function resize() {
@@ -247,7 +239,6 @@
 
   root.MusicWaterfall = {
     label: '3D',
-    cameraNames: CAMERAS.map((c) => c.name),
     // 3D の表示を始める。読み込みが終わると、止まっている時も一度描く
     show(element) {
       host = element;
@@ -278,13 +269,8 @@
     message(text) {
       say(text);
     },
-    nextCamera() {
-      setCamera((cameraIndex + 1) % CAMERAS.length);
-      draw();
-      return CAMERAS[cameraIndex].name;
-    },
-    get cameraName() {
-      return CAMERAS[cameraIndex].name;
+    get orbit() {
+      return !!orbit;
     },
     get ready() {
       return !!renderer;
@@ -302,6 +288,7 @@
       return [...times].filter((t) => lastTime - t >= 0 && lastTime - t <= HISTORY).length;
     },
     dispose() {
+      orbit?.dispose();
       resizeObserver?.disconnect();
       renderer?.dispose();
     },

@@ -195,7 +195,8 @@ export class OrbitControls {
     this.element = element;
     this.target = new Vec();
     this.listeners = {};
-    window.__orbit = this;
+    window.__orbit = this; // 最後に作られた物
+    if (element) element.__orbit = this; // 描く場所ごと(3D はどれも回せる)
   }
   addEventListener(name, fn) {
     (this.listeners[name] = this.listeners[name] || []).push(fn);
