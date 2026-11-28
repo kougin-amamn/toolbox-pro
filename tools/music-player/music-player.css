@@ -1978,20 +1978,26 @@ body.view-now #now .track-info-footer {
 body.view-now #now .track-info-footer .btn {
   color: var(--accent);
 }
-body.view-now #now .art.large {
+/* 曲を選ぶ前(no-track)も、選んだ後と同じ大きさにする(2026-11-28)。前の no-track 用の大きさの決まりの方が
+   強く効いていたため、ここから下の大きさの決まりには no-track の書き方も並べる */
+body.view-now #now .art.large,
+body.view-now #now.no-track > .art.large {
   width: min(78vw, 55dvh, 680px) !important;
   height: auto !important;
   aspect-ratio: 1;
   max-width: 100% !important;
 }
 @media (min-width: 700px) {
-  body.view-now #now .art.large {
-    width: min(72vw, 58dvh, 740px) !important;
+  body.view-now #now .art.large,
+  body.view-now #now.no-track > .art.large {
+    /* 横長の画面では、下のボタンなど(約410px)の残りの高さまでにして、正方形を保つ */
+    width: min(72vw, 58dvh, 740px, max(160px, calc(100dvh - 410px))) !important;
     max-width: calc(100% - 24px) !important;
   }
 }
 @media (max-height: 600px) {
-  body.view-now #now .art.large {
+  body.view-now #now .art.large,
+  body.view-now #now.no-track > .art.large {
     width: min(48vw, 48dvh, 450px) !important;
   }
 }
@@ -2540,6 +2546,7 @@ body.view-now #now > .controls {
     min-height: 42px;
   }
   body.view-now #now > .art.large,
+  body.view-now #now.no-track > .art.large,
   body.view-now #now > .visualizer {
     width: min(74vw, 43dvh, 100%) !important;
     height: auto !important;

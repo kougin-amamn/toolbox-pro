@@ -1039,6 +1039,36 @@ function makeRichWav(seconds = 6) {
       problems.push('設定と逆再生: ' + JSON.stringify(reverse));
     await speedPage.context.close();
 
+    // 曲を選ぶ前と後で、アルバムアートの大きさが同じで、正方形(2026-11-28)
+    for (const [width, height] of [
+      [390, 844],
+      [756, 1100],
+      [1200, 800],
+    ]) {
+      const artPage = await site.open('tools/music-player/music-player.html', { wait: 400, width });
+      await artPage.page.setViewportSize({ width, height });
+      const measure = () =>
+        artPage.page.evaluate(() => {
+          view('now');
+          const r = document.getElementById('nowArt').getBoundingClientRect();
+          return [Math.round(r.width), Math.round(r.height)];
+        });
+      const before = await measure();
+      await artPage.page.setInputFiles('#files', [savedFile]);
+      await artPage.page.waitForTimeout(400);
+      await artPage.page.evaluate(() => {
+        document.querySelector('#tracks .song').click();
+        audio.pause();
+      });
+      await artPage.page.waitForTimeout(200);
+      const after = await measure();
+      if (before.join() !== after.join() || after[0] !== after[1])
+        problems.push(
+          'アルバムアートの大きさ(' + width + 'x' + height + '): 前 ' + before + ' / 後 ' + after,
+        );
+      await artPage.context.close();
+    }
+
     // ローカルとオンラインのタブ(R-19)と、操作の後の動き(R-20)(2026-11-23)
     const tabsPage = await site.open('tools/music-player/music-player.html', { wait: 500 });
     tabsPage.page.on('dialog', (d) => d.accept());
