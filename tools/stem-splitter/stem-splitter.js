@@ -33,7 +33,7 @@
     busy = value;
     $('stopBtn').hidden = !value;
     $('startBtn').disabled = value || !decoded;
-    ['range', 'mode', 'format'].forEach(function (id) {
+    ['range', 'mode', 'format', 'modelFile'].forEach(function (id) {
       $(id).disabled = value;
     });
     fileInput.disabled = value && !!decoded;
@@ -75,6 +75,7 @@
     V.drawWave($('wave'), peaks, fraction);
   }
   new ResizeObserver(redrawWave).observe($('wave'));
+  $('modelFile').addEventListener('change', dropInference);
   $('range').addEventListener('change', redrawWave);
 
   /* 中止 */
@@ -219,7 +220,8 @@
         );
         return;
       case 'model':
-        if (data.source === 'cache')
+        if (data.source === 'file') logPanel.info('選択したモデルを読み込みました');
+        else if (data.source === 'cache')
           logPanel.info(
             '保存済みのモデルを読み込みました(' +
               C.formatBytes(data.bytes) +
@@ -260,7 +262,7 @@
         return;
       case 'error':
         logPanel.error('分離でエラーが発生しました', data.message);
-        finish('分離エラー: ' + data.message + '。CPU・冒頭5秒でも試せます。', 'error', true);
+        finish('分離エラー: ' + data.message, 'error', true);
         return;
     }
   }
@@ -337,7 +339,7 @@
         }
         onInferenceMessage(id, format, event.data);
       };
-      worker.postMessage({ left: clip.left, right: clip.right, mode: mode }, [
+      worker.postMessage({ left: clip.left, right: clip.right, mode: mode, modelFile: $('modelFile').files[0] }, [
         clip.left.buffer,
         clip.right.buffer,
       ]);
