@@ -78,7 +78,7 @@ function renderQueueBadge() {
 /* ボタンのアイコン(music-player-icons.svg。形は参考のアイコン集 sample-site/ui-icons に合わせた、2026-11-24) */
 function iconHtml(name) {
   return (
-    '<svg class="icon" aria-hidden="true"><use href="./music-player-icons.svg?v=20261128-2#' +
+    '<svg class="icon" aria-hidden="true"><use href="./music-player-icons.svg?v=20261128-3#' +
     name +
     '" /></svg>'
   );
@@ -352,7 +352,7 @@ function render() {
   const modeIcons = ['normalModeIcon', 'shuffleIcon', 'repeatIcon', 'repeatOneIcon'];
   $('playMode')
     .querySelector('use')
-    .setAttribute('href', './music-player-icons.svg?v=20261128-2#' + modeIcons[playMode]);
+    .setAttribute('href', './music-player-icons.svg?v=20261128-3#' + modeIcons[playMode]);
   $('playMode').setAttribute(
     'aria-label',
     '再生モード：' + modeLabels[playMode] + '。タップで切り替え',

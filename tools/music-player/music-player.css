@@ -2985,3 +2985,30 @@ body.view-now #now > #abBand {
   min-height: 44px;
   padding: 0 6px;
 }
+/* 設定(2026-11-28、R-31)。歯車はアートの上のボタンと同じ見た目。欄はイコライザと同じ置き方 */
+.settings-heading {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--secondary);
+  font-weight: 600;
+}
+.settings-row {
+  justify-content: space-between;
+  min-height: 44px;
+}
+body.view-now #now .settings-overlay > .settings-popup {
+  width: min(100%, 420px);
+}
+/* 逆再生(R-32)。再生位置のバーを左右反転し、つまみが右から左へ進むようにする */
+body.reverse-play.view-now #now > #seek {
+  transform: scaleX(-1);
+}
+/* 速さのボタンに「逆」「A-B」が付いても切れないよう、幅は中身に合わせ、少し小さな字にする */
+body.view-now #now .controls > #speedToggle {
+  width: max-content !important;
+  max-width: none !important;
+  white-space: nowrap;
+  font-size: 15px;
+  padding: 0 14px !important;
+  z-index: 1;
+}

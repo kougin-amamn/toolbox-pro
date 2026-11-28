@@ -959,6 +959,91 @@ function makeRichWav(seconds = 6) {
       seekTools.cleared.join() !== '未設定,true'
     )
       problems.push('10秒戻る・進む、A-B リピート: ' + JSON.stringify(seekTools));
+    // 設定(R-31)と逆再生(R-32): 設定で入れた時だけ速さの欄に出る。今の位置から始まりへ向かい、切ると同じ位置から戻る
+    const reverse = await speedPage.page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (test, ms = 5000) => {
+        const end = performance.now() + ms;
+        while (!test() && performance.now() < end) await wait(30);
+        return test();
+      };
+      const out = {};
+      out.rowBefore = document.getElementById('reverseRow').hidden;
+      document.getElementById('settingsToggle').click();
+      out.settingsOpen = !document.getElementById('settings').hidden;
+      document.getElementById('settingReverse').click();
+      out.saved = localStorage.getItem('music-player-settings');
+      document.getElementById('settingsDone').click();
+      out.settingsClosed = document.getElementById('settings').hidden;
+      out.rowAfter = document.getElementById('reverseRow').hidden;
+      audio.pause();
+      const duration = audio.duration;
+      audio.currentTime = 2;
+      document.getElementById('reverseToggle').click();
+      out.reversed = await until(
+        () => document.body.classList.contains('reverse-play') && audio.readyState >= 1,
+      );
+      await wait(100);
+      out.position = Math.round(audio.currentTime * 10) / 10;
+      out.expected = Math.round((duration - 2) * 10) / 10;
+      out.sameLength = Math.abs(audio.duration - duration) < 0.05;
+      out.elapsed = document.getElementById('elapsed').textContent;
+      out.button = document.getElementById('speedToggle').textContent.trim();
+      out.flipped = getComputedStyle(document.getElementById('seek')).transform;
+      document.getElementById('reverseToggle').click();
+      out.back = await until(() => !document.body.classList.contains('reverse-play'));
+      await wait(300);
+      out.positionAfter = Math.round(audio.currentTime * 10) / 10;
+      out.buttonAfter = document.getElementById('speedToggle').textContent.trim();
+      // 中身が逆に並ぶ: 0 から上がる坂(4410点)を逆にすると、先頭が高く、最後が 0 に近い
+      const n = 4410,
+        wav = new DataView(new ArrayBuffer(44 + n * 2));
+      const tag = (at, text) =>
+        [...text].forEach((ch, i) => wav.setUint8(at + i, ch.charCodeAt(0)));
+      tag(0, 'RIFF');
+      wav.setUint32(4, 36 + n * 2, true);
+      tag(8, 'WAVEfmt ');
+      wav.setUint32(16, 16, true);
+      wav.setUint16(20, 1, true);
+      wav.setUint16(22, 1, true);
+      wav.setUint32(24, 44100, true);
+      wav.setUint32(28, 88200, true);
+      wav.setUint16(32, 2, true);
+      wav.setUint16(34, 16, true);
+      tag(36, 'data');
+      wav.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) wav.setInt16(44 + i * 2, Math.round((i / n) * 20000), true);
+      const reversedRamp = new DataView(
+        await (await reversedWavOf(new Blob([wav.buffer]))).arrayBuffer(),
+      );
+      out.ramp = [
+        reversedRamp.getInt16(44, true) > 19000,
+        Math.abs(reversedRamp.getInt16(44 + (n - 1) * 2, true)) < 200,
+      ];
+      document.getElementById('settingsToggle').click();
+      document.getElementById('settingReverse').click();
+      out.rowOff = document.getElementById('reverseRow').hidden;
+      return out;
+    });
+    if (
+      !reverse.rowBefore ||
+      !reverse.settingsOpen ||
+      reverse.saved !== '{"reverse":true}' ||
+      !reverse.settingsClosed ||
+      reverse.rowAfter ||
+      !reverse.reversed ||
+      Math.abs(reverse.position - reverse.expected) > 0.15 ||
+      !reverse.sameLength ||
+      reverse.elapsed !== '0:02' ||
+      reverse.button !== '逆 1×' ||
+      !reverse.flipped.startsWith('matrix(-1') ||
+      !reverse.back ||
+      Math.abs(reverse.positionAfter - 2) > 0.15 ||
+      reverse.buttonAfter !== '1×' ||
+      !reverse.rowOff ||
+      reverse.ramp.join() !== 'true,true'
+    )
+      problems.push('設定と逆再生: ' + JSON.stringify(reverse));
     await speedPage.context.close();
 
     // ローカルとオンラインのタブ(R-19)と、操作の後の動き(R-20)(2026-11-23)

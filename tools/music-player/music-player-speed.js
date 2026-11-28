@@ -24,13 +24,20 @@ function applySpeed() {
     element.webkitPreservesPitch = keepPitch; // 古い Safari
   }
   // A-B リピート中はボタンに「A-B」も出す(music-player-seek-tools.js)
+  // 逆再生中は「逆」も出す(music-player-reverse.js。後から読むので、まだ無い時は typeof で見る)
   const repeating = typeof abActive === 'function' && abActive();
+  const reversing = typeof reverseOn !== 'undefined' && reverseOn;
   const button = $('speedToggle');
-  button.textContent = speedLabel(playbackSpeed) + (repeating ? ' A-B' : '');
-  button.classList.toggle('changed', playbackSpeed !== 1 || repeating);
+  button.textContent =
+    (reversing ? '逆 ' : '') + speedLabel(playbackSpeed) + (repeating ? ' A-B' : '');
+  button.classList.toggle('changed', playbackSpeed !== 1 || repeating || reversing);
   button.setAttribute(
     'aria-label',
-    '再生の速さ：' + playbackSpeed + '倍' + (repeating ? '、A-B リピート中' : ''),
+    '再生の速さ：' +
+      playbackSpeed +
+      '倍' +
+      (reversing ? '、逆再生中' : '') +
+      (repeating ? '、A-B リピート中' : ''),
   );
   for (const option of $('speedOptions').children)
     option.setAttribute('aria-checked', String(Number(option.dataset.rate) === playbackSpeed));

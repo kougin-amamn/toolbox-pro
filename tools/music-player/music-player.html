@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111111" />
     <title>Music Player | Toolbox Pro</title>
-    <link rel="stylesheet" href="./music-player.css?v=20261128-2" />
+    <link rel="stylesheet" href="./music-player.css?v=20261128-3" />
   </head>
   <body>
     <div class="ambient-art" id="ambientArt" aria-hidden="true"></div>
@@ -37,7 +37,7 @@
               <button class="btn" id="saveAll">音源を保存</button
               ><button class="btn with-icon" id="add">
                 <svg class="icon" aria-hidden="true">
-                  <use href="./music-player-icons.svg?v=20261128-2#addIcon" /></svg
+                  <use href="./music-player-icons.svg?v=20261128-3#addIcon" /></svg
                 >追加
               </button>
             </div>
@@ -129,7 +129,7 @@
               hidden
             >
               <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-2#viewIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#viewIcon" />
               </svg></button
             ><button
               class="btn ghost palette-switch"
@@ -149,7 +149,7 @@
               title="ビジュアライザーに切り替え"
             >
               <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-2#visualizerModeIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#visualizerModeIcon" />
               </svg></button
             ><button
               class="btn square ghost theme-floating"
@@ -159,12 +159,26 @@
               aria-pressed="false"
               title="テーマ切替"
             >
-              <svg class="icon"><use href="./music-player-icons.svg?v=20261128-2#sunIcon" /></svg>
+              <svg class="icon">
+                <use href="./music-player-icons.svg?v=20261128-3#sunIcon" />
+              </svg></button
+            ><button
+              class="btn ghost art-switch"
+              id="settingsToggle"
+              type="button"
+              aria-label="設定を開く"
+              aria-expanded="false"
+              aria-controls="settings"
+              title="設定"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="./music-player-icons.svg?v=20261128-3#settingsIcon" />
+              </svg>
             </button>
           </div>
           <div class="art large" id="nowArt" aria-hidden="true">
             <svg class="icon" style="width: 90px; height: 90px">
-              <use href="./music-player-icons.svg?v=20261128-2#disc" />
+              <use href="./music-player-icons.svg?v=20261128-3#disc" />
             </svg>
           </div>
           <h2 id="nowTitle">再生する曲を選択</h2>
@@ -207,19 +221,19 @@
               title="再生モードを切り替え"
             >
               <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-2#normalModeIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#normalModeIcon" />
               </svg></button
             ><button class="btn" id="prev" aria-label="前の曲">
               <svg class="icon">
-                <use href="./music-player-icons.svg?v=20261128-2#prevIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#prevIcon" />
               </svg></button
             ><button class="btn primary" id="play" aria-label="再生">
               <svg class="icon">
-                <use href="./music-player-icons.svg?v=20261128-2#playIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#playIcon" />
               </svg></button
             ><button class="btn" id="next" aria-label="次の曲">
               <svg class="icon">
-                <use href="./music-player-icons.svg?v=20261128-2#nextIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#nextIcon" />
               </svg></button
             ><button
               class="btn square ghost"
@@ -231,7 +245,7 @@
               title="Equalizer"
             >
               <svg class="icon">
-                <use href="./music-player-icons.svg?v=20261128-2#eqIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#eqIcon" />
               </svg></button
             ><button
               class="btn square ghost"
@@ -243,7 +257,7 @@
               title="音量"
             >
               <svg class="icon">
-                <use href="./music-player-icons.svg?v=20261128-2#volumeIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#volumeIcon" />
               </svg></button
             ><button
               class="btn square ghost info-icon"
@@ -255,7 +269,7 @@
               title="楽曲情報"
             >
               <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-2#infoIcon" />
+                <use href="./music-player-icons.svg?v=20261128-3#infoIcon" />
               </svg>
             </button>
             <button
@@ -277,7 +291,7 @@
               title="10秒戻る"
             >
               <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-2#backIcon" /></svg
+                <use href="./music-player-icons.svg?v=20261128-3#backIcon" /></svg
               ><span aria-hidden="true">10</span>
             </button>
             <button
@@ -288,7 +302,7 @@
               title="10秒進む"
             >
               <svg class="icon" aria-hidden="true">
-                <use href="./music-player-icons.svg?v=20261128-2#forwardIcon" /></svg
+                <use href="./music-player-icons.svg?v=20261128-3#forwardIcon" /></svg
               ><span aria-hidden="true">10</span>
             </button>
           </div>
@@ -306,7 +320,7 @@
                   title="ミュート"
                 >
                   <svg class="icon" aria-hidden="true">
-                    <use href="./music-player-icons.svg?v=20261128-2#volumeIcon" />
+                    <use href="./music-player-icons.svg?v=20261128-3#volumeIcon" />
                   </svg></button
               ></span>
             </div>
@@ -333,6 +347,19 @@
                 <span class="toggle-knob"></span>
               </button>
             </div>
+            <div class="line speed-pitch reverse-row" id="reverseRow" hidden>
+              <span id="reverseLabel">逆再生</span
+              ><button
+                class="toggle-switch"
+                id="reverseToggle"
+                type="button"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="reverseLabel"
+              >
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
             <div class="line ab-head">
               <span>A-B リピート</span><output id="abStatus">未設定</output>
             </div>
@@ -340,6 +367,42 @@
               <button class="btn" id="abSetA" type="button">A を今に</button
               ><button class="btn" id="abSetB" type="button">B を今に</button
               ><button class="btn ghost" id="abClear" type="button">解除</button>
+            </div>
+          </div>
+          <div
+            id="settings"
+            class="eq-overlay settings-overlay"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby="settingsTitle"
+            hidden
+          >
+            <div class="eq-popup settings-popup">
+              <div class="line">
+                <h2 id="settingsTitle">設定</h2>
+                <button class="btn ghost" id="settingsDone" type="button">閉じる</button>
+              </div>
+              <div class="panel">
+                <h3 class="settings-heading">特殊再生(試験的)</h3>
+                <div class="line settings-row">
+                  <span id="settingReverseLabel">逆再生を使う</span
+                  ><button
+                    class="toggle-switch"
+                    id="settingReverse"
+                    type="button"
+                    role="switch"
+                    aria-checked="false"
+                    aria-labelledby="settingReverseLabel"
+                    aria-describedby="settingReverseNote"
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+                <p class="muted small" id="settingReverseNote">
+                  入れると、速さの欄に「逆再生」が出ます。曲全体を一度読み込むので、切り替えに数秒かかり、4分の曲で約80MBのメモリを使います。端末のファイルと保存した
+                  URL の曲で使えます。
+                </p>
+              </div>
             </div>
           </div>
           <div
@@ -398,14 +461,14 @@
     <div class="mini">
       <progress id="miniProgress" max="1000" value="0"></progress>
       <div class="art" id="miniArt" style="width: 38px; height: 38px" aria-hidden="true">
-        <svg class="icon"><use href="./music-player-icons.svg?v=20261128-2#disc" /></svg>
+        <svg class="icon"><use href="./music-player-icons.svg?v=20261128-3#disc" /></svg>
       </div>
       <div class="meta" id="miniOpen" role="button" tabindex="0" aria-label="再生中の画面を開く">
         <strong id="miniTitle">音楽を追加してください</strong
         ><small class="muted" id="miniArtist">Music Player</small>
       </div>
       <button class="btn square ghost" id="miniPlay" aria-label="再生">
-        <svg class="icon"><use href="./music-player-icons.svg?v=20261128-2#playIcon" /></svg>
+        <svg class="icon"><use href="./music-player-icons.svg?v=20261128-3#playIcon" /></svg>
       </button>
     </div>
 
@@ -421,11 +484,13 @@
     <script src="./music-player-wave-grid.js?v=20261125-1"></script>
     <script src="./music-player-sort.js?v=20261124-1"></script>
     <script src="./music-player-wave-surface.js?v=20261127-3"></script>
-    <script src="./music-player-core.js?v=20261128-2"></script>
-    <script src="./music-player-ui.js?v=20261128-2"></script>
+    <script src="./music-player-core.js?v=20261128-3"></script>
+    <script src="./music-player-ui.js?v=20261128-3"></script>
     <script src="./music-player-playback.js?v=20261124-5"></script>
     <script src="./music-player-media-session.js?v=20261122-4"></script>
-    <script src="./music-player-speed.js?v=20261128-2"></script>
+    <script src="./music-player-speed.js?v=20261128-3"></script>
     <script src="./music-player-seek-tools.js?v=20261128-1"></script>
+    <script src="./music-player-settings.js?v=20261128-1"></script>
+    <script src="./music-player-reverse.js?v=20261128-1"></script>
   </body>
 </html>
