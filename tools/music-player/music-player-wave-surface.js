@@ -2,6 +2,7 @@
    視点はドラッグで回す(3D の全部で共通、R-33。最初は斜め。three.js を使わないので Music3D.dragAngles) */
 (function (root) {
   'use strict';
+  const RINGS = 8; // 六角形の数(シェーダーの rings[8] と同じ)
   let host,
     status,
     canvas,
@@ -20,6 +21,7 @@
     vao,
     n = 512,
     levels = new Float32Array(48),
+    rings = new Float32Array(RINGS),
     previous = new Float32Array(48),
     palette = 0,
     phase = 0;
@@ -46,6 +48,17 @@
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
     return p;
   }
+  /* 波の出どころ(2026-11-28、R-34): 中央を囲む同心の六角形 RINGS 個。内側が低音、外側が高音。
+     48 帯域を RINGS 組に分け、組の中で一番強い値でその六角形を揺らす。外の六角形ほど速く揺らす(波が細かい) */
+  function ringLevels() {
+    const per = levels.length / RINGS;
+    for (let k = 0; k < RINGS; k++) {
+      let m = 0;
+      for (let i = k * per; i < (k + 1) * per; i++) m = Math.max(m, levels[i]);
+      rings[k] = m;
+    }
+    return rings;
+  }
   function reset() {
     if (!gl) return;
     for (let q of targets) {
@@ -71,7 +84,7 @@
     n = 256;
     step = program(
       'void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}',
-      'uniform sampler2D field;uniform int n;uniform float bands[48];uniform float phase;out vec4 color;vec2 at(ivec2 p){return texelFetch(field,clamp(p,ivec2(0),ivec2(n-1)),0).rg;}void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 a=at(p);float lap=at(p+ivec2(1,0)).x+at(p-ivec2(1,0)).x+at(p+ivec2(0,1)).x+at(p-ivec2(0,1)).x-4.*a.x;vec2 uv=gl_FragCoord.xy/float(n)-.5;float angle=atan(uv.y,uv.x);float b=(angle+3.14159265)/6.2831853*48.;int j=int(floor(b))%48;float source=mix(bands[j]*sin(phase*(.8+float(j)*.018)+float(j)*1.7),bands[(j+1)%48]*sin(phase*(.8+float((j+1)%48)*.018)+float((j+1)%48)*1.7),fract(b))*exp(-pow((length(uv)-.27)*85.,2.));float edge=smoothstep(.40,.50,max(abs(uv.x),abs(uv.y)));float v=(a.y+.24*lap-.000025*a.x+source*.0018)*mix(.9985,.86,edge);color=vec4(clamp(a.x+v,-1.,1.),v,0.,1.);}',
+      'uniform sampler2D field;uniform int n;uniform float rings[8];uniform float phase;out vec4 color;vec2 at(ivec2 p){return texelFetch(field,clamp(p,ivec2(0),ivec2(n-1)),0).rg;}void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 a=at(p);float lap=at(p+ivec2(1,0)).x+at(p-ivec2(1,0)).x+at(p+ivec2(0,1)).x+at(p-ivec2(0,1)).x-4.*a.x;vec2 uv=gl_FragCoord.xy/float(n)-.5;vec2 q=abs(uv);float hx=max(dot(q,vec2(.866025,.5)),q.y);float t=(hx-.04)/.037;int k=int(floor(t+.5));float source=0.;if(k>=0&&k<8){float d=(t-float(k))*.037;source=rings[k]*sin(phase*(1.5+float(k)*.35)+float(k)*1.7)*exp(-pow(d*140.,2.));}float edge=smoothstep(.40,.50,max(abs(uv.x),abs(uv.y)));float v=(a.y+.24*lap-.000025*a.x+source*.003)*mix(.9985,.86,edge);color=vec4(clamp(a.x+v,-1.,1.),v,0.,1.);}',
     );
     draw = program(
       'uniform sampler2D field;uniform float yaw;uniform float pitch;uniform float aspect;out vec3 norm;out float height;float h(vec2 uv){return texture(field,clamp(uv,0.,1.)).r;}void main(){int g=256,cell=gl_VertexID/6,k=gl_VertexID%6;ivec2 off=ivec2((k==1||k==4||k==5)?1:0,(k==2||k==3||k==5)?1:0);vec2 uv=vec2(ivec2(cell%g,cell/g)+off)/float(g);float d=1./float(g);height=h(uv);vec3 p=vec3((uv.x-.5)*2.,height*1.05,(uv.y-.5)*2.);norm=normalize(vec3((h(uv-vec2(d,0))-h(uv+vec2(d,0)))*1.05,4.*d,(h(uv-vec2(0,d))-h(uv+vec2(0,d)))*1.05));float a=yaw,b=pitch;vec3 q=vec3(cos(a)*p.x-sin(a)*p.z,p.y,sin(a)*p.x+cos(a)*p.z);float y=cos(b)*q.y-sin(b)*q.z,z=sin(b)*q.y+cos(b)*q.z;float fit=max(1.,1./aspect);gl_Position=vec4(q.x*.66/(aspect*fit),y*.78/fit,-z*.3,1.);}',
@@ -142,7 +155,7 @@
     gl.useProgram(step);
     gl.uniform1i(gl.getUniformLocation(step, 'n'), n);
     gl.uniform1i(gl.getUniformLocation(step, 'field'), 0);
-    gl.uniform1fv(gl.getUniformLocation(step, 'bands[0]'), levels);
+    gl.uniform1fv(gl.getUniformLocation(step, 'rings[0]'), ringLevels());
     gl.viewport(0, 0, n, n);
     for (let k = 0; k < count; k++) {
       phase += 0.038;
