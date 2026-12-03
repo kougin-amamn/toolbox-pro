@@ -513,7 +513,7 @@ function makeRichWav(seconds = 6) {
       problems.push(
         'ミラー塗り潰し: 映り込みが塗られていない ' + JSON.stringify(fills['ミラー塗り潰し']),
       );
-    // R-21 円形折れ線: 円形棒の次。閉じた線だけを描き、中は塗らない(2026-11-24)
+    // R-21 円形折れ線: 円形棒の次。R-37 中央の円と折れ線の間は塗り、円の中は空洞(2026-12-04)
     const ringFill = await p3.evaluate(async () => {
       const toggle = {
         click: () => visualTapTarget().click(),
@@ -540,9 +540,17 @@ function makeRichWav(seconds = 6) {
         const a = (k / 16) * Math.PI * 2 + 0.1;
         if (alpha(width / 2 + Math.cos(a) * base, height / 2 + Math.sin(a) * base) > 0) onCircle++;
       }
+      // 円のすぐ外(折れ線との間)は、どの向きでも塗られている
+      let between = 0;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + 0.1,
+          rr = base + Math.max(4, base * 0.06);
+        if (alpha(width / 2 + Math.cos(a) * rr, height / 2 + Math.sin(a) * rr) > 0) between++;
+      }
       return {
         labels,
         onCircle,
+        between,
         center: alpha(width / 2, height / 2),
         litShare: +(lit / (width * height)).toFixed(3),
       };
@@ -551,10 +559,10 @@ function makeRichWav(seconds = 6) {
       ringFill.labels.join() !== '円形バー,円形棒,円形折れ線' ||
       ringFill.center !== 0 ||
       ringFill.onCircle !== 16 ||
-      ringFill.litShare < 0.005 ||
-      ringFill.litShare > 0.08
+      ringFill.between !== 16 ||
+      ringFill.litShare < 0.005
     )
-      problems.push('円形折れ線(中を塗らない): ' + JSON.stringify(ringFill));
+      problems.push('円形折れ線(円と線の間を塗り、円の中は空洞): ' + JSON.stringify(ringFill));
     // R-24 周波数の本数は24(柱・線・円で同じ)
     const pillarCount = await p3.evaluate(async () => {
       const toggle = {

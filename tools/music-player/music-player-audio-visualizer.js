@@ -166,29 +166,38 @@
     return { cx: w / 2, cy: h / 2, base: size * 0.23, extent: size * 0.22 };
   }
 
-  /* 円形折れ線: 円の外へ伸びる閉じた線だけ。中は塗らない(2026-11-24、R-21)。
-     円形バー・円形棒と同じ半径(base)の中央の円も線で描き、折れ線はそこから外へ伸びる(2026-12-04、R-36) */
+  /* 円形折れ線: 円の外へ伸びる閉じた折れ線(2026-11-24、R-21)。
+     円形バー・円形棒と同じ半径(base)の中央の円も線で描き、折れ線はそこから外へ伸びる(2026-12-04、R-36)。
+     円と折れ線の間は塗り潰しと同じ濃さ(FILL_ALPHA)で塗る。中央の円の中は空洞のまま(2026-12-04、R-37) */
   function drawRingLine(view, values) {
     const { ctx, dpr, palette } = view,
       { cx, cy, base, extent } = ringOf(view);
-    ctx.strokeStyle =
+    const style =
       palette === 0 ? heatRadial(ctx, cx, cy, base, base + extent) : colorOf(0.5, palette);
-    ctx.lineWidth = LINE_WIDTH * dpr;
-    ctx.beginPath();
-    ctx.arc(cx, cy, base, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
+    const line = new Path2D();
     values.forEach((v, i) => {
       const a = (i / COUNT) * Math.PI * 2 - Math.PI / 2,
         r = base + v * extent,
         x = cx + Math.cos(a) * r,
         y = cy + Math.sin(a) * r;
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      i ? line.lineTo(x, y) : line.moveTo(x, y);
     });
-    ctx.closePath();
+    line.closePath();
+    const circle = new Path2D();
+    circle.arc(cx, cy, base, 0, Math.PI * 2);
+    // 間を塗る: 折れ線の内側から、中央の円の内側を抜く(evenodd)
+    const band = new Path2D(line);
+    band.addPath(circle);
+    ctx.save();
+    ctx.fillStyle = style;
+    ctx.globalAlpha *= FILL_ALPHA;
+    ctx.fill(band, 'evenodd');
+    ctx.restore();
+    ctx.strokeStyle = style;
     ctx.lineWidth = LINE_WIDTH * dpr;
     ctx.lineJoin = 'round';
-    ctx.stroke();
+    ctx.stroke(circle);
+    ctx.stroke(line);
   }
 
   /* 円形棒(扇形の柱)・円形バー(同心円で区切った扇形)。ヒートは中心からの距離で色が決まる */
