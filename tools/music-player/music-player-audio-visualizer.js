@@ -166,12 +166,17 @@
     return { cx: w / 2, cy: h / 2, base: size * 0.23, extent: size * 0.22 };
   }
 
-  /* 円形折れ線: 円の外へ伸びる閉じた線だけ。中は塗らない(2026-11-24、R-21) */
+  /* 円形折れ線: 円の外へ伸びる閉じた線だけ。中は塗らない(2026-11-24、R-21)。
+     円形バー・円形棒と同じ半径(base)の中央の円も線で描き、折れ線はそこから外へ伸びる(2026-12-04、R-36) */
   function drawRingLine(view, values) {
     const { ctx, dpr, palette } = view,
       { cx, cy, base, extent } = ringOf(view);
     ctx.strokeStyle =
       palette === 0 ? heatRadial(ctx, cx, cy, base, base + extent) : colorOf(0.5, palette);
+    ctx.lineWidth = LINE_WIDTH * dpr;
+    ctx.beginPath();
+    ctx.arc(cx, cy, base, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.beginPath();
     values.forEach((v, i) => {
       const a = (i / COUNT) * Math.PI * 2 - Math.PI / 2,

@@ -533,8 +533,16 @@ function makeRichWav(seconds = 6) {
       const alpha = (x, y) => data[(Math.round(y) * width + Math.round(x)) * 4 + 3];
       let lit = 0;
       for (let k = 3; k < data.length; k += 4) if (data[k] > 0) lit++;
+      // R-36 中央の円(円形バー・円形棒と同じ半径 = 短い辺の 0.23)が、どの向きでも描かれている
+      const base = Math.min(width, height) * 0.23;
+      let onCircle = 0;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + 0.1;
+        if (alpha(width / 2 + Math.cos(a) * base, height / 2 + Math.sin(a) * base) > 0) onCircle++;
+      }
       return {
         labels,
+        onCircle,
         center: alpha(width / 2, height / 2),
         litShare: +(lit / (width * height)).toFixed(3),
       };
@@ -542,6 +550,7 @@ function makeRichWav(seconds = 6) {
     if (
       ringFill.labels.join() !== '円形バー,円形棒,円形折れ線' ||
       ringFill.center !== 0 ||
+      ringFill.onCircle !== 16 ||
       ringFill.litShare < 0.005 ||
       ringFill.litShare > 0.08
     )
