@@ -61,15 +61,12 @@ async function renderStorageReport() {
   if (estimate && estimate.quota) {
     const share = Math.min(1, estimate.usage / estimate.quota);
     parts.push(
-      storageRow(
-        'このサイトの使用量',
-        formatBytes(estimate.usage) + ' / ' + formatBytes(estimate.quota),
-      ),
+      storageRow('サイト全体', formatBytes(estimate.usage) + ' / ' + formatBytes(estimate.quota)),
     );
     const meter = document.createElement('div');
     meter.className = 'storage-meter';
     meter.setAttribute('role', 'meter');
-    meter.setAttribute('aria-label', 'このサイトの使用量');
+    meter.setAttribute('aria-label', 'サイト全体の使用量');
     meter.setAttribute('aria-valuemin', '0');
     meter.setAttribute('aria-valuemax', '100');
     meter.setAttribute('aria-valuenow', String(Math.round(share * 1000) / 10));

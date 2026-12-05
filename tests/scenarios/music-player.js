@@ -1196,7 +1196,11 @@ function makeRichWav(seconds = 6) {
     // R-38 保存容量の解析: 設定の欄を開くと、サイトの使用量・曲情報・保存した音源(大きい順)を出す
     const storageView = await speedPage.page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      await MusicStore.remember({ id: 'storage-test', name: '容量の試験曲', artist: '試験' });
+      await MusicStore.remember({
+        id: 'storage-test',
+        name: '容量の試験曲' + '(とても長い曲名のリミックス版)'.repeat(3),
+        artist: '試験',
+      });
       await MusicStore.saveAudio({
         id: 'storage-test',
         file: new Blob([new Uint8Array(3 * 1024 * 1024)]),
@@ -1216,6 +1220,10 @@ function makeRichWav(seconds = 6) {
         text: box.textContent,
         top: box.querySelector('.storage-top li')?.textContent || '',
         meter: !!box.querySelector('.storage-meter'),
+        // 長い曲名でも、どの行も欄の幅に収まる(2026-12-05 にはみ出していた)
+        overflow: [...box.querySelectorAll('.storage-row')].filter(
+          (row) => row.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5,
+        ).length,
       };
       await MusicStore.removeTrack('storage-test');
       document.getElementById('storageRefresh').click();
@@ -1226,9 +1234,10 @@ function makeRichWav(seconds = 6) {
     });
     if (
       !storageView.meter ||
-      !storageView.text.includes('このサイトの使用量') ||
+      !storageView.text.includes('サイト全体') ||
+      storageView.overflow ||
       !/保存した音源\d+曲 · [\d.]+ MB/.test(storageView.text) ||
-      !storageView.top.startsWith('容量の試験曲 — 試験') ||
+      !storageView.top.startsWith('容量の試験曲') ||
       !storageView.top.endsWith('3.0 MB') ||
       storageView.after.includes('容量の試験曲')
     )

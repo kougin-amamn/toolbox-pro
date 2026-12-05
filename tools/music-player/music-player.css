@@ -3003,7 +3003,11 @@ body.view-now #now .visual-tap:focus-visible {
 /* 設定の欄のビジュアライザー: 表示は選ぶ欄、配色は色の丸と名前の2列 */
 #visualSettings .visual-style {
   /* イコライザの音質プリセットの欄と同じ見た目 */
-  width: 60%;
+  /* 狭い画面でも「アルバムアート」が切れないよう、残りの幅を使う(2026-12-05) */
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 75%;
   min-height: 44px;
   border-radius: 10px;
   border: 1px solid var(--glass-border, #777);
@@ -3034,6 +3038,8 @@ body.view-now #now .visual-tap:focus-visible {
 /* 保存容量の解析(R-38)。名前と大きさの2列、使用量のメーター、大きい順の上位 */
 .storage-report {
   display: grid;
+  /* 長い曲名(1行で省略する)に列の幅を広げられないよう、列は欄の幅に収める(2026-12-05) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -3065,8 +3071,12 @@ body.view-now #now .visual-tap:focus-visible {
   background: var(--accent);
 }
 .storage-top {
+  min-width: 0;
   margin: 0;
   padding-left: 1.4em;
   font-size: 0.9em;
   opacity: 0.85;
+}
+.storage-top > li {
+  min-width: 0;
 }
