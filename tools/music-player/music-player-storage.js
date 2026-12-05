@@ -93,5 +93,33 @@
     async estimate() {
       return navigator.storage?.estimate?.() || null;
     },
+    /* 保存容量の解析(2026-12-05、R-38)。このプレイヤーの IndexedDB の中身を数える。
+       音源は Blob の大きさ(size)を見るだけで、中身は読まない */
+    async analyze() {
+      const [tracks, audio] = await Promise.all([all('tracks'), all('audio')]);
+      const names = new Map(tracks.map((t) => [t.id, t]));
+      const saved = audio
+        .map((a) => {
+          const t = names.get(a.id);
+          return {
+            id: a.id,
+            name: t ? t.name || t.filename || '(名前なし)' : '(曲情報なし)',
+            artist: t?.artist || '',
+            size: a.blob?.size || 0,
+            orphan: !t,
+          };
+        })
+        .sort((a, b) => b.size - a.size);
+      return {
+        tracks: tracks.length,
+        metaBytes: new Blob([JSON.stringify(tracks)]).size,
+        saved,
+        audioBytes: saved.reduce((n, a) => n + a.size, 0),
+        orphans: saved.filter((a) => a.orphan).length,
+      };
+    },
+    async persisted() {
+      return (await navigator.storage?.persisted?.()) ?? null;
+    },
   };
 })(window);

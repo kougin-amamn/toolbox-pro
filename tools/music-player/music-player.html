@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111111" />
     <title>Music Player | Toolbox Pro</title>
-    <link rel="stylesheet" href="./music-player.css?v=20261128-8" />
+    <link rel="stylesheet" href="./music-player.css?v=20261205-1" />
   </head>
   <body>
     <div class="ambient-art" id="ambientArt" aria-hidden="true"></div>
@@ -367,6 +367,13 @@
                   URL の曲で使えます。
                 </p>
               </div>
+              <div class="panel settings-section" id="storageSettings">
+                <h3 class="settings-heading">保存容量</h3>
+                <div id="storageReport" class="storage-report" aria-live="polite">
+                  <p class="muted small">設定を開くと調べます。</p>
+                </div>
+                <button type="button" class="btn" id="storageRefresh">もう一度調べる</button>
+              </div>
             </div>
           </div>
           <div
@@ -437,7 +444,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
-    <script src="./music-player-storage.js?v=20261122-9"></script>
+    <script src="./music-player-storage.js?v=20261205-1"></script>
     <script src="./music-player-artwork.js?v=20261122-3"></script>
     <script src="./music-player-audio-analysis.js?v=20261122-6"></script>
     <script src="./music-player-spectrum.js?v=20261125-1"></script>
@@ -456,5 +463,6 @@
     <script src="./music-player-speed.js?v=20261128-4"></script>
     <script src="./music-player-seek-tools.js?v=20261128-4"></script>
     <script src="./music-player-reverse.js?v=20261128-4"></script>
+    <script src="./music-player-storage-view.js?v=20261205-1"></script>
   </body>
 </html>

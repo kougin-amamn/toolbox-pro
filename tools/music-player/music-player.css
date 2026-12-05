@@ -3031,3 +3031,42 @@ body.view-now #now .visual-tap:focus-visible {
   border-radius: 50%;
   border: 1px solid rgba(127, 127, 127, 0.5);
 }
+/* 保存容量の解析(R-38)。名前と大きさの2列、使用量のメーター、大きい順の上位 */
+.storage-report {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.storage-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.storage-row > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.storage-value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.storage-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.25);
+  overflow: hidden;
+}
+.storage-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.storage-top {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 0.9em;
+  opacity: 0.85;
+}
